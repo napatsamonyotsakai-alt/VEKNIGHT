@@ -18,6 +18,8 @@ button{cursor:pointer;touch-action:manipulation}
 button:hover{border-color:var(--a)}
 button.on{background:var(--a);color:#111;border-color:var(--a);font-weight:600}
 button.pri{background:#2f7df6;border-color:#2f7df6;color:#fff}
+button.big{font-size:16px;font-weight:600;padding:10px 18px;min-height:46px}
+button.danger{background:#e5484d;border-color:#e5484d;color:#fff}
 button:disabled{opacity:.4;cursor:default}
 input[type=color]{width:38px;height:36px;padding:2px;border:1px solid var(--b);border-radius:8px;background:var(--p2)}
 input[type=number]{width:86px}
@@ -56,13 +58,18 @@ canvas{display:block;box-shadow:0 4px 24px #0009;background:#fff}
 .exlink{display:block;text-align:center;background:#2f7df6;color:#fff;text-decoration:none;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:600}
 .exlink:hover{filter:brightness(1.1)}
 #empty{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--m);padding:20px}
-.it{display:flex;gap:8px;align-items:center;padding:6px;margin-bottom:6px;background:var(--p2);border:1px solid var(--b);border-radius:10px}
+.it{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px;margin-bottom:6px;background:var(--p2);border:1px solid var(--b);border-radius:10px}
 .it img{width:52px;height:52px;object-fit:cover;border-radius:6px;cursor:pointer;flex:none}
 .it .nm{flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .it small{color:var(--m)}
 .it .bt{display:flex;gap:3px}
-.it .bt button{padding:3px 9px;min-height:34px}
+.it .bt button{padding:3px 8px;min-height:34px}
 .it .pn{width:52px;text-align:center;background:var(--p2);border:1px solid var(--b);border-radius:8px;padding:5px 2px;min-height:34px}.it .pn.cu{border-color:var(--a);color:var(--a)}
+.adj{flex-basis:100%;display:flex;flex-direction:column;gap:4px;padding:6px 2px 2px;border-top:1px solid var(--b)}
+.adj .ar{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--m)}
+.adj .ar .lb{width:84px;flex:none}
+.adj .ar input[type=range]{flex:1;min-width:0}
+.adj .ar b{width:34px;text-align:right;color:var(--t);font-weight:500}
 #info{font-size:12px;color:var(--m);margin-top:6px}
 #info.warn{color:#ff8a65}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 14px;border-radius:10px;display:none;z-index:9}
@@ -71,6 +78,8 @@ canvas{display:block;box-shadow:0 4px 24px #0009;background:#fff}
 </head>
 <body>
 <header>
+  <button class="big danger" id="rst" title="ล้างทุกอย่างและกลับสู่ค่าเริ่มต้น">⟲ รีเซ็ตโปรแกรม</button>
+  <span class="sp"></span>
   <button id="tg" title="ซ่อน/แสดงแผงด้านข้าง">☰</button>
   <button class="pri" id="add">＋ เพิ่มรูป</button>
   <input type="file" id="file" accept="image/*" multiple hidden>
@@ -130,12 +139,12 @@ canvas{display:block;box-shadow:0 4px 24px #0009;background:#fff}
     <label>แบ่งเลขหน้า</label>
     <select id="pmode"><option value="file">แบ่งตามไฟล์</option><option value="cut">แบ่งตามเส้นกำหนด</option></select>
   </div>
-  <div class="row"><label>เริ่มเลขหน้าที่</label><button id="pshift-m" title="เลื่อนเลขหน้าลง 1">−1</button><input type="number" id="pst" value="1" style="width:70px"><button id="pshift-p" title="เลื่อนเลขหน้าขึ้น 1">+1</button><label><input type="checkbox" id="pstamp" checked> ติดเลขลงบนหน้า</label><label><input type="checkbox" id="pstamp-img"> ติดเลขลงในรูปด้วย</label></div>
+  <div class="row"><label>เริ่มเลขหน้าที่</label><button id="pshift-m" title="เลื่อนเลขหน้าลง 1">−1</button><input type="number" id="pst" value="1" style="width:70px"><button id="pshift-p" title="เลื่อนเลขหน้าขึ้น 1">+1</button><label><input type="checkbox" id="pstamp" checked> แสดงเลขบนหน้าจอ/PDF</label><label><input type="checkbox" id="pstamp-img" checked> ติดเลขลงในรูปที่บันทึก</label></div>
   <div class="row" style="margin-top:6px"><select id="ppos"><option value="tl">มุมบนซ้าย</option><option value="tr" selected>มุมบนขวา</option><option value="bl">มุมล่างซ้าย</option><option value="br">มุมล่างขวา</option></select><label>ขนาดเลข</label><input type="number" id="psz" value="3" min="0.5" max="25" step="0.1" style="width:68px"><label>%</label><input type="range" id="psz-r" min="0.5" max="25" step="0.1" value="3"></div>
   <div class="row" style="margin-top:6px"><button class="pri dopdf">⬇ บันทึกเป็น PDF</button><button id="pcl">รีเซ็ตเลขอัตโนมัติ</button><button id="ppos-rst" title="คืนตำแหน่งป้ายเลขหน้ากลับสู่มุมที่เลือก">รีเซ็ตตำแหน่งเลข</button><button id="psz-rst" title="คืนขนาดป้ายเลขหน้าทั้งหมดกลับเป็นค่าหลัก">รีเซ็ตขนาดเลข</button></div>
   <div class="row" style="margin-top:4px"><label>ลากจุดซ้าย/ขวาของเส้นตัดเพื่อปรับเอียง หรือลากปุ่ม ↕ ตรงกลางเพื่อเลื่อนทั้งเส้น · ลากป้ายเลขหน้าเพื่อย้ายตำแหน่ง และลากจุดสีส้มมุมขวาล่างเพื่อย่อขยายเฉพาะหน้านั้น</label></div>
 
-  <h3>รูปทั้งหมด (บนสุด → ล่างสุด)</h3>
+  <h3>รูปทั้งหมด (บนสุด → ล่างสุด) · ☀ = ปรับแสงรายรูป</h3>
   <div id="list"></div>
 </aside>
 <div id="stage" class="view">
@@ -152,6 +161,7 @@ const cv=$('#cv'),ctx=cv.getContext('2d'),base=document.createElement('canvas'),
   wrap=$('#wrap'),stage=$('#stage'),cur=$('#cur'),ov=$('#ov');
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const src=i=>i.adj||i.el;
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.k);toast.k=setTimeout(()=>t.style.display='none',3500)}
 
 /* ---------- layout ---------- */
@@ -173,11 +183,13 @@ function info(){
 }
 
 /* ---------- cut lines & segments ---------- */
+function setPageMode(m){pageMode=m;$('#pmode').value=m}
 function addCutCenter(){
   if(!W||!H){toast('ยังไม่มีรูป');return}
   const sr=stage.getBoundingClientRect(),cr=cv.getBoundingClientRect();
   const y=clamp((sr.top+sr.height/2-cr.top)/cr.height*H,0,H);
   cuts.push({id:++uid,yL:y,yR:y});
+  setPageMode('cut');
   syncOverlay();
   if(typeof renderList==='function')renderList();
 }
@@ -195,12 +207,13 @@ function getSegments(){
   }
   return segs;
 }
+function segPageText(k){
+  if(segPn[k]!=null)return String(segPn[k]);
+  const st=parseInt($('#pst').value);
+  return String((isNaN(st)?1:st)+k);
+}
 function getPageNumberText(k){
-  if(pageMode==='cut'){
-    if(segPn[k]!=null)return String(segPn[k]);
-    const st=parseInt($('#pst').value);
-    return String((isNaN(st)?1:st)+k);
-  }
+  if(pageMode==='cut')return segPageText(k);
   return typeof pnOf==='function'?pnOf(k):String(k+1);
 }
 function getStampPct(key){
@@ -310,7 +323,7 @@ function render(c,s){
   c.setTransform(1,0,0,1,0,0);c.fillStyle='#fff';c.fillRect(0,0,W*s,H*s);
   for(const{i,y,h,sc}of lay){
     c.save();c.beginPath();c.rect(0,y*s,W*s,h*s);c.clip();
-    c.drawImage(i.el,0,y*s,W*s,h*s);
+    c.drawImage(src(i),0,y*s,W*s,h*s);
     c.translate(0,y*s);c.scale(sc*s,sc*s);
     i.ops.forEach(o=>drawOp(c,o));
     c.restore();
@@ -334,7 +347,7 @@ function renderSegment(c,s,seg){
   c.translate(0,-seg.minY*s);
   for(const{i,y,h:ih,sc}of lay){
     c.save();c.beginPath();c.rect(0,y*s,W*s,ih*s);c.clip();
-    c.drawImage(i.el,0,y*s,W*s,ih*s);
+    c.drawImage(src(i),0,y*s,W*s,ih*s);
     c.translate(0,y*s);c.scale(sc*s,sc*s);
     i.ops.forEach(o=>drawOp(c,o));
     c.restore();
@@ -422,6 +435,7 @@ ov.addEventListener('pointerdown',e=>{
     e.stopPropagation();e.preventDefault();
     const id=+t.dataset.cid;
     cuts=cuts.filter(c=>c.id!==id);
+    if(!cuts.length)setPageMode('file');
     syncOverlay();
     if(typeof renderList==='function')renderList();
     return;
@@ -556,7 +570,7 @@ $('#cw').onclick=()=>{color='#ffffff';$('#col').value=color};
 $('#un').onclick=undo;$('#re').onclick=redoF;
 $('#ow').onchange=$('#gap').onchange=refresh;$('#es').onchange=info;
 document.querySelectorAll('#addcut,.addcut-btn').forEach(b=>b.onclick=addCutCenter);
-$('#clcut').onclick=()=>{cuts=[];syncOverlay();if(typeof renderList==='function')renderList()};
+$('#clcut').onclick=()=>{cuts=[];setPageMode('file');syncOverlay();if(typeof renderList==='function')renderList()};
 $('#pmode').onchange=e=>{pageMode=e.target.value;syncOverlay();if(typeof renderList==='function')renderList()};
 $('#pstamp').addEventListener('change',syncOverlay);
 $('#ppos').addEventListener('change',syncOverlay);
@@ -593,7 +607,7 @@ addEventListener('keydown',e=>{
 async function add(files){
   files=[...files].filter(f=>f.type.startsWith('image/'));if(!files.length)return;
   const res=await Promise.all(files.map(async f=>{
-    try{const el=await createImageBitmap(f);return{id:++uid,name:f.name,el,nw:el.width,nh:el.height,ops:[],url:URL.createObjectURL(f)}}catch(e){return null}}));
+    try{const el=await createImageBitmap(f);return{id:++uid,name:f.name,el,nw:el.width,nh:el.height,ops:[],url:URL.createObjectURL(f),br:0,ct:0,adj:null,open:false}}catch(e){return null}}));
   const ok=res.filter(Boolean);if(ok.length<files.length)toast('บางไฟล์เปิดไม่ได้');
   imgs.push(...ok);refresh();
 }
@@ -605,17 +619,47 @@ addEventListener('paste',e=>{if(e.clipboardData.files.length)add(e.clipboardData
 $('#sort').onclick=()=>{imgs.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));refresh()};
 $('#clm').onclick=()=>{imgs.forEach(i=>i.ops=[]);hist=[];redo=[];redrawBase();renderList();btns()};
 $('#cla').onclick=()=>{imgs.forEach(i=>URL.revokeObjectURL(i.url));imgs=[];hist=[];redo=[];refresh();btns()};
+
+/* ---------- per-image brightness / contrast (independent of cut lines) ---------- */
+function lutFor(b,c){
+  const g=Math.pow(2,-b/60),f=c>=0?1+c/50:1+c/100,L=new Uint8ClampedArray(256);
+  for(let v=0;v<256;v++){let y=255*Math.pow(v/255,g);y=(y-128)*f+128;L[v]=y}
+  return L;
+}
+function applyAdj(im){
+  clearTimeout(im.at);
+  if(!im.br&&!im.ct){im.adj=null;redrawBase();return}
+  try{
+    const c=document.createElement('canvas');c.width=im.nw;c.height=im.nh;
+    const x=c.getContext('2d',{willReadFrequently:true});if(!x)throw 0;
+    x.drawImage(im.el,0,0);
+    const d=x.getImageData(0,0,im.nw,im.nh),p=d.data,L=lutFor(im.br,im.ct);
+    for(let i=0;i<p.length;i+=4){p[i]=L[p[i]];p[i+1]=L[p[i+1]];p[i+2]=L[p[i+2]]}
+    x.putImageData(d,0,0);im.adj=c;
+  }catch(e){im.adj=null;toast('ปรับแสงรูปนี้ไม่ได้ (รูปอาจใหญ่เกินไป)')}
+  redrawBase();
+}
+const schedAdj=im=>{clearTimeout(im.at);im.at=setTimeout(()=>applyAdj(im),150)};
+
 function renderList(){
   const L=$('#list');L.innerHTML='';
   imgs.forEach((im,k)=>{
     const d=document.createElement('div');d.className='it';
-    d.innerHTML=`<img src="${im.url}" data-a="go"><div class="nm"><b>${k+1}.</b> ${esc(im.name)}<br><small>${im.nw}×${im.nh}${im.ops.length?' · บัง '+im.ops.length:''}</small></div><input class="pn${im.pn!=null?' cu':''}" value="${esc(pnOf(k))}" title="เลขหน้า"><div class="bt"><button data-a="up">▲</button><button data-a="dn">▼</button><button data-a="x">✕</button></div>`;
+    const adjusted=!!(im.br||im.ct);
+    d.innerHTML=`<img src="${im.url}" data-a="go"><div class="nm"><b>${k+1}.</b> ${esc(im.name)}<br><small>${im.nw}×${im.nh}${im.ops.length?' · บัง '+im.ops.length:''}${adjusted?' · ปรับแสง':''}</small></div><input class="pn${im.pn!=null?' cu':''}" value="${esc(pnOf(k))}" title="เลขหน้า"><div class="bt"><button data-a="br" class="${adjusted||im.open?'on':''}" title="ปรับแสงรูปนี้">☀</button><button data-a="up">▲</button><button data-a="dn">▼</button><button data-a="x">✕</button></div>`
+    +(im.open?`<div class="adj"><div class="ar"><span class="lb">ความสว่าง</span><input type="range" data-k="br" min="-100" max="100" step="1" value="${im.br}"><b>${im.br}</b></div><div class="ar"><span class="lb">คอนทราสต์</span><input type="range" data-k="ct" min="-100" max="100" step="1" value="${im.ct}"><b>${im.ct}</b></div><div class="ar"><button data-a="adjrst">รีเซ็ตแสงรูปนี้</button><span>ใช้กับรูปนี้เท่านั้น ไม่เกี่ยวกับเส้นตัด</span></div></div>`:'');
     d.onclick=e=>{
       const a=e.target.dataset.a;if(!a)return;
       if(a==='go')stage.scrollTo({top:wrap.offsetTop+lay[k].y*zoom-10,behavior:'smooth'});
+      else if(a==='br'){im.open=!im.open;renderList()}
+      else if(a==='adjrst'){im.br=0;im.ct=0;im.adj=null;redrawBase();renderList()}
       else if(a==='x'){URL.revokeObjectURL(im.url);imgs.splice(k,1);refresh()}
       else{const j=a==='up'?k-1:k+1;if(j<0||j>=imgs.length)return;[imgs[k],imgs[j]]=[imgs[j],imgs[k]];refresh()}
     };
+    d.querySelectorAll('.adj input[type=range]').forEach(r=>{
+      r.oninput=()=>{im[r.dataset.k]=+r.value;r.nextElementSibling.textContent=r.value;schedAdj(im)};
+      r.onchange=()=>{applyAdj(im);renderList()};
+    });
     const pi=d.querySelector('.pn');pi.oninput=()=>{const v=pi.value.trim();im.pn=v===''?null:v;pi.classList.toggle('cu',im.pn!=null)};
     L.appendChild(d);
   });
@@ -642,23 +686,20 @@ function save(blob,name){
   const t=document.createElement('a');t.href=url;t.download=name;document.body.appendChild(t);t.click();t.remove();
   toast('สร้างไฟล์แล้ว ถ้าไม่โหลดเอง ให้กดลิงก์สีน้ำเงินในแผงด้านข้าง');
 }
+const stampImg=()=>$('#pstamp-img').checked;
 function segCanvas(k,seg,s,stamp){
   const w=Math.max(1,Math.round(W*s)),h=Math.max(1,Math.round(seg.h*s));
   const c=document.createElement('canvas');c.width=w;c.height=h;
   const x=c.getContext('2d');if(!x)return null;
   x.imageSmoothingQuality='high';renderSegment(x,s,seg);
-  if(stamp){
-    const st=parseInt($('#pst').value);
-    const t=pageMode==='cut'?getPageNumberText(k):String((isNaN(st)?1:st)+k);
-    drawStampOnCanvas(x,'c'+k,w,h,t);
-  }
+  if(stamp)drawStampOnCanvas(x,'c'+k,w,h,segPageText(k));
   return c;
 }
 async function saveSeg(k,btn){
   const seg=getSegments()[k];if(!seg)return;
   btn.classList.add('busy');await new Promise(r=>setTimeout(r,20));
   const s=+$('#es').value,jpg=$('#ef').value==='jpg';
-  const c=segCanvas(k,seg,s,$('#pstamp-img').checked);
+  const c=segCanvas(k,seg,s,stampImg());
   if(!c){btn.classList.remove('busy');toast('ภาพใหญ่เกินไป ลองลดสัดส่วนส่งออก');return}
   c.toBlob(b=>{btn.classList.remove('busy');
     b?save(b,'part-'+(k+1)+'.'+(jpg?'jpg':'png')):toast('สร้างไฟล์ไม่สำเร็จ ลองลดสัดส่วนส่งออก')},
@@ -673,12 +714,19 @@ function renderCutDownloads(){
     b.onclick=()=>saveSeg(k,b);box.appendChild(b);
   });
 }
+function stampWhole(x,s){
+  const items=pageMode==='cut'
+    ?getSegments().map((seg,k)=>({key:'c'+k,y:seg.minY,h:seg.h,t:getPageNumberText(k)}))
+    :lay.map((l,k)=>({key:'f'+k,y:l.y,h:l.h,t:getPageNumberText(k)}));
+  items.forEach(it=>{x.save();x.translate(0,it.y*s);drawStampOnCanvas(x,it.key,W*s,it.h*s,it.t);x.restore()});
+}
 $('#ex').onclick=()=>{
   if(!W){toast('ยังไม่มีรูป');return}
   const s=+$('#es').value,jpg=$('#ef').value==='jpg',c=document.createElement('canvas');
   c.width=Math.round(W*s);c.height=Math.round(H*s);
   const x=c.getContext('2d');if(!x){toast('ภาพใหญ่เกินไป ลองลดสัดส่วนส่งออก');return}
   x.imageSmoothingQuality='high';render(x,s);
+  if(stampImg())stampWhole(x,s);
   c.toBlob(b=>b?save(b,'stack.'+(jpg?'jpg':'png')):toast('สร้างไฟล์ไม่สำเร็จ ภาพใหญ่เกินไป ลองลดสัดส่วนส่งออก'),jpg?'image/jpeg':'image/png',.92);
 };
 /* ---------- PDF (1 image = 1 page, no library) ---------- */
@@ -688,17 +736,9 @@ $('#pcl').onclick=()=>{imgs.forEach(i=>i.pn=null);renderList()};
 function pageCanvas(im,k,s){
   const w=Math.max(1,Math.round(im.nw*s)),h=Math.max(1,Math.round(im.nh*s)),c=document.createElement('canvas');c.width=w;c.height=h;
   const x=c.getContext('2d');if(!x)return null;
-  x.fillStyle='#fff';x.fillRect(0,0,w,h);x.imageSmoothingQuality='high';x.drawImage(im.el,0,0,w,h);
+  x.fillStyle='#fff';x.fillRect(0,0,w,h);x.imageSmoothingQuality='high';x.drawImage(src(im),0,0,w,h);
   x.save();x.scale(s,s);im.ops.forEach(o=>drawOp(x,o));x.restore();
-  if($('#pstamp').checked){
-    const fs=Math.max(12,w*(+$('#psz').value||3)/100),t=pnOf(k),pos=$('#ppos').value,m=fs*.6,pd=fs*.3;
-    x.font=`600 ${fs}px Prompt,sans-serif`;x.textBaseline='top';
-    const tw=x.measureText(t).width,bw=tw+pd*2,bh=fs+pd*2;
-    const bx=pos[1]==='l'?m:w-m-bw,by=pos[0]==='t'?m:h-m-bh;
-    x.fillStyle='rgba(255,255,255,.92)';x.fillRect(bx,by,bw,bh);
-    x.strokeStyle='#000';x.lineWidth=Math.max(1,fs/14);x.strokeRect(bx,by,bw,bh);
-    x.fillStyle='#000';x.fillText(t,bx+pd,by+pd+fs*.02);
-  }
+  if($('#pstamp').checked)drawStampOnCanvas(x,'f'+k,w,h,pnOf(k));
   return c;
 }
 function buildPDF(pages){
@@ -743,6 +783,30 @@ async function exportPDF(){
   pdfBusy=false;
 }
 document.querySelectorAll('.dopdf').forEach(b=>b.onclick=exportPDF);
+
+/* ---------- reset whole program (tap twice to confirm) ---------- */
+function resetAll(){
+  imgs.forEach(i=>URL.revokeObjectURL(i.url));
+  imgs=[];hist=[];redo=[];cuts=[];segPn={};stampPos={};stampSize={};draft=null;
+  setPageMode('file');
+  $('#ow').value='';$('#gap').value=0;$('#pst').value=1;
+  $('#pstamp').checked=true;$('#pstamp-img').checked=true;
+  $('#ppos').value='tr';$('#psz').value=3;$('#psz-r').value=3;
+  $('#es').value='1';$('#ef').value='png';
+  $('#export-links').innerHTML='';
+  color='#000000';$('#col').value=color;
+  setBrush(100);setTool('view');fit='w';zoom=1;
+  refresh();btns();
+  toast('รีเซ็ตโปรแกรมแล้ว');
+}
+let rstT=0;
+$('#rst').onclick=()=>{
+  const b=$('#rst');
+  if(b.dataset.arm){clearTimeout(rstT);b.dataset.arm='';b.textContent='⟲ รีเซ็ตโปรแกรม';resetAll();return}
+  b.dataset.arm='1';b.textContent='แตะอีกครั้งเพื่อยืนยันรีเซ็ต';
+  rstT=setTimeout(()=>{b.dataset.arm='';b.textContent='⟲ รีเซ็ตโปรแกรม'},3000);
+};
+
 const SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
 $('#dl').onclick=()=>save(new Blob([SRC],{type:'text/html'}),'vertical-stack-masker.html');
 

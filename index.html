@@ -1,1062 +1,752 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Interactive Learning & Story Engine v10.0</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <style>
-    :root {
-      --bg-color: #f4f6f9;
-      --card-bg: #ffffff;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --secondary: #64748b;
-      --accent: #ef4444;
-      --success: #22c55e;
-      --warning: #f59e0b;
-      --purple: #8b5cf6;
-      --text: #1e293b;
-      --border: #cbd5e1;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Sarabun', 'Segoe UI', Tahoma, sans-serif; }
-    body { background-color: var(--bg-color); color: var(--text); padding: 20px; display: flex; flex-direction: column; gap: 20px; max-width: 1100px; margin: 0 auto; }
-
-    .card { background: var(--card-bg); border-radius: 12px; padding: 20px; border: 1px solid var(--border); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
-    .header-box { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-    h2 { font-size: 1.15rem; color: var(--primary); display: flex; align-items: center; gap: 8px; }
-    .version-tag { background: #dbeafe; color: #1e40af; font-size: 0.75rem; font-weight: bold; padding: 2px 8px; border-radius: 12px; border: 1px solid #bfdbfe; }
-    
-    .prompt-box { background: #1e293b; color: #f8fafc; padding: 15px; border-radius: 8px; font-family: monospace; font-size: 0.82rem; max-height: 220px; overflow-y: auto; white-space: pre-wrap; margin-bottom: 12px; line-height: 1.5; }
-    
-    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    button { background: var(--primary); color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 0.88rem; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; }
-    button:hover { background: var(--primary-hover); }
-    button.secondary { background: var(--secondary); }
-    button.secondary:hover { background: #475569; }
-    button.danger { background: var(--accent); }
-    button.danger:hover { background: #dc2626; }
-    button.success { background: var(--success); }
-    button.success:hover { background: #16a34a; }
-    button.purple { background: var(--purple); }
-    button.purple:hover { background: #7c3aed; }
-    button.icon-btn { padding: 8px 12px; font-size: 0.88rem; }
-
-    textarea, input[type="text"] { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; margin-bottom: 10px; }
-    textarea { height: 90px; resize: vertical; }
-
-    .section-splitter { border-bottom: 2px dashed var(--border); margin: 10px 0 20px 0; }
-
-    /* CHUNK BUTTONS GRID */
-    .chunk-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
-    .chunk-btn { background: #ffffff; color: var(--text); border: 2px solid var(--primary); padding: 10px 14px; border-radius: 8px; font-weight: bold; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 4px; transition: all 0.2s; width: calc(50% - 5px); }
-    .chunk-btn:hover { background: #eff6ff; }
-    .chunk-btn.used { background: #e2e8f0; border-color: #94a3b8; color: #64748b; }
-    .chunk-btn .badge { font-size: 0.7rem; background: var(--primary); color: white; padding: 2px 6px; border-radius: 4px; width: fit-content; }
-    .chunk-btn.used .badge { background: #64748b; }
-
-    /* SLIDE LAYOUT WRAPPER */
-    .slide-layout-wrapper { display: flex; flex-direction: column; border: 2px solid var(--border); border-radius: 12px; overflow: hidden; background: #ffffff; margin-bottom: 15px; }
-
-    .slide-text-header { background: #f8fafc; border-bottom: 2px solid var(--border); padding: 16px; }
-
-    .active-sentences-box { font-size: 1rem; line-height: 1.7; color: #0f172a; background: #eff6ff; border-left: 4px solid var(--primary); padding: 12px 16px; border-radius: 6px; margin-bottom: 10px; position: relative; }
-
-    .summary-banner { background: #fefce8; border: 1px solid #fef08a; border-left: 4px solid #eab308; padding: 8px 12px; border-radius: 6px; font-size: 0.9rem; color: #713f12; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .summary-text { font-weight: bold; flex: 1; }
-
-    .metaphor-box { margin-top: 10px; background: #f3e8ff; border: 1px solid #d8b4fe; border-left: 4px solid var(--purple); padding: 10px 14px; border-radius: 6px; font-size: 0.9rem; color: #581c87; }
-    .metaphor-title { font-weight: bold; display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
-
-    /* STAGE CANVAS */
-    .stage-canvas { position: relative; width: 100%; height: 520px; background: #ffffff; overflow: hidden; border-bottom: 2px solid var(--border); }
-
-    .svg-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
-    .entity-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; }
-    
-    /* DRAGGABLE ENTITY ITEMS */
-    .entity { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; z-index: 5; cursor: grab; user-select: none; touch-action: none; transition: transform 0.1s ease-out; }
-    .entity:active { cursor: grabbing; z-index: 50; }
-    
-    .emoji-wrapper { position: relative; display: flex; align-items: center; justify-content: center; padding: 3px 6px; border-radius: 10px; pointer-events: none; }
-    .emoji-wrapper.has-bg { background: rgba(255, 255, 255, 0.95); border: 1.5px solid var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
-    
-    /* ADJUSTED EMOJI SIZES */
-    .emoji-main { font-size: 1.6rem; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.12)); }
-    .emoji-sub { font-size: 0.95rem; margin-left: -3px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.15)); }
-    .emoji-overlay { position: absolute; font-size: 0.85rem; top: -5px; right: -5px; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.3)); }
-    .entity-img { width: 38px; height: 38px; object-fit: contain; border-radius: 6px; }
-
-    /* EXACT 11px MATCHING TEXT */
-    .entity .label { padding: 3px 6px; border-radius: 5px; font-size: 11px !important; font-weight: bold; border: 1px solid var(--border); margin-top: 3px; white-space: normal; word-break: break-word; background: #ffffff; box-shadow: 0 2px 4px rgba(0,0,0,0.06); max-width: 130px; text-align: center; cursor: pointer; pointer-events: auto; transition: all 0.2s; line-height: 1.2; }
-    .entity .label.expanded { max-width: 260px; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.15); border-color: var(--primary); }
-    
-    .entity.style-highlight .label { background: #ffffff; color: #1e40af; border-color: #93c5fd; }
-    .entity.style-warning .label { background: #ffffff; color: #92400e; border-color: #fcd34d; }
-    .entity.style-danger .label { background: #ffffff; color: #991b1b; border-color: #fca5a5; }
-
-    /* LINE TEXT (EXACT 11px) */
-    .line-text-group text { font-size: 11px !important; font-weight: bold; fill: #1e293b; text-anchor: middle; dominant-baseline: central; }
-    .line-text-bg { fill: #ffffff; rx: 4px; ry: 4px; }
-
-    @keyframes dashAnimation { to { stroke-dashoffset: -20; } }
-    .animated-line { stroke-dasharray: 6, 6; animation: dashAnimation 1s linear infinite; }
-
-    /* CONTROLS BAR WITH LEFT/RIGHT BOUND BUTTONS */
-    .slide-controls-bar { display: flex; justify-content: space-between; align-items: center; background: #f1f5f9; padding: 10px 14px; gap: 10px; width: 100%; }
-
-    .audio-panel { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 15px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-    .audio-panel .bar-group { display: flex; flex-direction: column; gap: 4px; }
-    .audio-panel label { font-size: 0.8rem; font-weight: bold; color: var(--secondary); display: flex; justify-content: space-between; }
-
-    /* QUIZ GENERATOR BUTTONS BAR BELOW CONTROL */
-    .quiz-prompt-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding: 12px; background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 8px; }
-
-    /* POP-UP MODAL STYLES */
-    .modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.65); display: flex; align-items: center; justify-content: center; z-index: 999; backdrop-filter: blur(3px); }
-    .modal-card { background: white; border-radius: 12px; max-width: 800px; width: 90%; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); }
-    .modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 1.1rem; color: var(--primary); }
-    .modal-body { padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-    .chunk-highlight-box { padding: 12px 16px; border-radius: 8px; font-size: 0.95rem; line-height: 1.6; border-left: 5px solid; }
-    
-    /* ALTERNATING HIGHLIGHT COLORS FOR CHUNKS */
-    .chunk-color-0 { background: #eff6ff; border-color: #2563eb; color: #1e3a8a; }
-    .chunk-color-1 { background: #f0fdf4; border-color: #16a34a; color: #14532d; }
-    .chunk-color-2 { background: #fefce8; border-color: #eab308; color: #713f12; }
-    .chunk-color-3 { background: #faf5ff; border-color: #a855f7; color: #581c87; }
-    .chunk-color-4 { background: #fff1f2; border-color: #f43f5e; color: #881337; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ต่อรูปแนวตั้ง + บังส่วนเกิน</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14151a;--p:#1d1f27;--p2:#272a35;--b:#353949;--t:#e8e9ef;--m:#9aa0b4;--a:#ffb020}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+body{font:14px/1.4 Prompt,system-ui,sans-serif;background:var(--bg);color:var(--t);display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;background:var(--p);border-bottom:1px solid var(--b)}
+header .sp{width:1px;height:24px;background:var(--b);margin:0 2px}
+button,select,input{font:inherit;color:inherit}
+button,select,input[type=number]{background:var(--p2);border:1px solid var(--b);border-radius:8px;padding:7px 11px;min-height:36px}
+button{cursor:pointer;touch-action:manipulation}
+button:hover{border-color:var(--a)}
+button.on{background:var(--a);color:#111;border-color:var(--a);font-weight:600}
+button.pri{background:#2f7df6;border-color:#2f7df6;color:#fff}
+button:disabled{opacity:.4;cursor:default}
+input[type=color]{width:38px;height:36px;padding:2px;border:1px solid var(--b);border-radius:8px;background:var(--p2)}
+input[type=number]{width:86px}
+input[type=range]{accent-color:var(--a)}
+main{flex:1;display:flex;min-height:0}
+aside{width:300px;overflow:auto;background:var(--p);border-right:1px solid var(--b);padding:10px}
+aside h3{margin:12px 0 6px;font-size:12px;letter-spacing:.04em;color:var(--m);text-transform:uppercase}
+aside h3:first-child{margin-top:0}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row label{color:var(--m);font-size:12px}
+.row input[type=range]{flex:1;min-width:120px}
+#stage{flex:1;overflow:auto;position:relative;padding:12px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:repeating-conic-gradient(#1a1b21 0 25%,#16171c 0 50%) 0 0/20px 20px}
+#stage.view,#stage.view canvas{cursor:grab}
+#stage.panning,#stage.panning canvas{cursor:grabbing}
+#stage.rect canvas{cursor:crosshair}
+#stage.pen canvas{cursor:none}
+#wrap{position:relative;width:max-content;margin:0 auto}
+canvas{display:block;box-shadow:0 4px 24px #0009;background:#fff}
+#cur{position:absolute;pointer-events:none;border:1px solid #fff;outline:1px solid #000;display:none}
+#ov{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.cut-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.cut-line{stroke:#00e5ff;stroke-width:2;stroke-dasharray:6 4;filter:drop-shadow(0 0 2px #000)}
+.cut-ep{position:absolute;width:24px;height:24px;margin-top:-12px;border-radius:50%;background:#00e5ff;border:2px solid #000;box-shadow:0 2px 6px #0008;pointer-events:auto;cursor:ns-resize;touch-action:none}
+.cut-ep.l{left:0;border-top-left-radius:4px;border-bottom-left-radius:4px}
+.cut-ep.r{right:0;border-top-right-radius:4px;border-bottom-right-radius:4px}
+.cut-mid{position:absolute;left:50%;transform:translate(-50%,-50%);padding:2px 9px;min-height:24px;border-radius:12px;background:#00e5ff;color:#000;border:2px solid #000;font-size:11px;font-weight:600;box-shadow:0 2px 6px #0008;pointer-events:auto;cursor:ns-resize;touch-action:none;white-space:nowrap}
+.cut-del{position:absolute;left:50%;transform:translate(22px,-50%);width:22px;height:22px;border-radius:50%;background:#ff4d4f;color:#fff;border:2px solid #000;font-size:11px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;min-height:0;pointer-events:auto;cursor:pointer;box-shadow:0 2px 6px #0008}
+.pbadge{position:absolute;background:rgba(255,255,255,.92);color:#000;border:1px solid #000;font-family:Prompt,sans-serif;font-weight:600;line-height:1;pointer-events:auto;cursor:move;touch-action:none;user-select:none;white-space:nowrap;box-shadow:0 2px 6px #0005}
+.pbadge-rz{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;border-radius:50%;background:var(--a);border:2px solid #000;cursor:nwse-resize;touch-action:none;box-shadow:0 1px 4px #0008}
+#cutdl{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin-top:6px}
+#cutdl:empty{display:none}
+.cutdl-btn{font-size:12px;padding:6px 8px;min-height:34px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cutdl-btn.busy{opacity:.6;pointer-events:none}
+#export-links{margin-top:6px;display:flex;flex-direction:column;gap:4px}
+#export-links:empty{display:none}
+.exlink{display:block;text-align:center;background:#2f7df6;color:#fff;text-decoration:none;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:600}
+.exlink:hover{filter:brightness(1.1)}
+#empty{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--m);padding:20px}
+.it{display:flex;gap:8px;align-items:center;padding:6px;margin-bottom:6px;background:var(--p2);border:1px solid var(--b);border-radius:10px}
+.it img{width:52px;height:52px;object-fit:cover;border-radius:6px;cursor:pointer;flex:none}
+.it .nm{flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it small{color:var(--m)}
+.it .bt{display:flex;gap:3px}
+.it .bt button{padding:3px 9px;min-height:34px}
+.it .pn{width:52px;text-align:center;background:var(--p2);border:1px solid var(--b);border-radius:8px;padding:5px 2px;min-height:34px}.it .pn.cu{border-color:var(--a);color:var(--a)}
+#info{font-size:12px;color:var(--m);margin-top:6px}
+#info.warn{color:#ff8a65}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 14px;border-radius:10px;display:none;z-index:9}
+@media(max-width:800px){main{flex-direction:column-reverse}aside{width:auto;max-height:42vh;border-right:0;border-top:1px solid var(--b)}}
+</style>
 </head>
 <body>
-
-  <!-- LAYER 1: CHUNK SPLITTER PROMPT & RAW TEXT DECODER -->
-  <div class="card">
-    <div class="header-box">
-      <h2>📌 1. พรอมต์แยกเนื้อหาขนาดยาวเป็นชุดๆ (ถ่ายรูปทีเดียว) <span class="version-tag">Step 1</span></h2>
-      <button onclick="copyChunkPrompt()">📋 คัดลอกพรอมต์ถอดข้อความ</button>
-    </div>
-    <div class="prompt-box" id="chunkPromptText"></div>
-    
-    <label style="font-size:0.85rem; font-weight:bold; margin-bottom:4px; display:block;">วางรหัสผลลัพธ์การแยกชุดเนื้อหา (JSON Chunk Array):</label>
-    <textarea id="chunkJsonInput" placeholder="วางผลลัพธ์จาก AI ที่แยกข้อความเป็ชุดๆ ที่นี่..."></textarea>
-    <div class="btn-group">
-      <button onclick="pasteChunkJSON()">📋 วางรหัส JSON จาก AI</button>
-      <button class="purple" onclick="parseChunks()">🧩 ประมวลผลสร้างปุ่มแยกชุดเนื้อหา</button>
-      <button class="danger" onclick="document.getElementById('chunkJsonInput').value=''; document.getElementById('chunkGrid').innerHTML='';">🗑️ ล้าง</button>
-    </div>
-
-    <div class="chunk-grid" id="chunkGrid"></div>
+<header>
+  <button id="tg" title="ซ่อน/แสดงแผงด้านข้าง">☰</button>
+  <button class="pri" id="add">＋ เพิ่มรูป</button>
+  <input type="file" id="file" accept="image/*" multiple hidden>
+  <span class="sp"></span>
+  <button data-t="view" class="on" title="V">✋ เลื่อน/ซูม</button>
+  <button data-t="rect" title="R">▭ สี่เหลี่ยม</button>
+  <button data-t="pen" title="P">✏ ดินสอ</button>
+  <input type="color" id="col" value="#000000" title="สีที่ใช้บัง">
+  <button id="cb">⬛</button><button id="cw">⬜</button>
+  <button id="addcut" title="เพิ่มเส้นตัดแนวนอนกลางจอ">✂ เส้นตัด</button>
+  <span class="sp"></span>
+  <button id="un" title="Ctrl+Z">↶</button><button id="re" title="Ctrl+Shift+Z">↷</button>
+  <span class="sp"></span>
+  <button id="zo">−</button><input type="range" id="zs" min="-5.64" max="2" step="0.01" value="0" style="width:120px"><button id="zi">＋</button>
+  <span id="zl" style="min-width:42px;text-align:center">100%</span>
+  <button id="zf" title="พอดีความกว้าง">↔ กว้าง</button><button id="za" title="ดูภาพรวมทั้งหมด">⤢ ทั้งหมด</button>
+  <span class="sp"></span>
+  <select id="es" title="สัดส่วนขนาดตอนส่งออก"><option value="1">ส่งออก 100%</option><option value=".75">75%</option><option value=".5">50%</option><option value=".25">25%</option></select>
+  <select id="ef"><option value="png">PNG</option><option value="jpg">JPG</option></select>
+  <button class="pri" id="ex">⬇ บันทึกรูป</button>
+  <button class="pri dopdf">⬇ PDF</button>
+  <button id="dl" title="ดาวน์โหลดไฟล์ HTML ของโปรแกรมนี้">⬇ โหลด HTML</button>
+</header>
+<main>
+<aside>
+  <h3>ขนาดดินสอ (พิกเซล)</h3>
+  <div class="row" id="pre">
+    <button data-s="20">20</button><button data-s="50">50</button><button data-s="100">100</button><button data-s="200">200</button><button data-s="300">300</button>
   </div>
-
-  <div class="section-splitter"></div>
-
-  <!-- LAYER 2: LESSON GENERATOR SYSTEM PROMPT & JSON RECEIVER -->
-  <div class="card">
-    <div class="header-box">
-      <h2>📌 2. พรอมต์สร้างสื่อการสอน interactive (Single Canvas Edition v10.0) <span class="version-tag">Step 2</span></h2>
-      <button onclick="copyPrompt()">📋 Copy System Prompt</button>
-    </div>
-    <div class="prompt-box" id="systemPrompt"></div>
-
-    <!-- SUGGESTION FOR CUSTOM INTEREST IN PROMPT -->
-    <div style="margin-top:10px;">
-      <label style="font-size:0.85rem; font-weight:bold; color:var(--purple);">💡 หัวข้อ/ข่าวสารความรู้ที่สนใจเป็นพิเศษ (ใส่เพิ่มเข้าไปใน Prompt สื่อความรู้ได้):</label>
-      <input type="text" id="customInterestInput" placeholder="เช่น เทคโนโลยี AI ล่าสุด, การสำรวจอวกาศ, สุขภาพและการออกกำลังกาย..." />
-    </div>
-
-    <div class="header-box" style="margin-top:15px;">
-      <h2>📥 ช่องรับรหัส JSON สื่อการสอนจาก AI</h2>
-    </div>
-
-    <textarea id="jsonInput" placeholder="วางรหัส JSON ที่ได้จาก AI เพื่อสร้างสื่อการสอน..."></textarea>
-    
-    <div class="btn-group">
-      <button onclick="pasteJSON()">📋 วางรหัส (Paste)</button>
-      <button class="danger" onclick="clearJSON()">🗑️ ล้างช่อง (Clear)</button>
-      <button class="secondary" onclick="loadSample()">🧪 โหลดตัวอย่างสื่อเรือไฟ v10.0</button>
-      <button class="success" onclick="renderLesson()">▶️ สร้างและเล่นสื่อการสอน</button>
-    </div>
+  <div class="row" style="margin-top:8px">
+    <input type="range" id="bs" min="1" max="1000" value="100">
+    <input type="number" id="bn" min="1" max="10000" value="100">
   </div>
+  <div class="row" style="margin-top:4px"><label>พิมพ์ได้ถึง 10,000 · ซูม: บีบสองนิ้ว / Ctrl+ล้อเมาส์ / แถบด้านบน · โหมดบังใช้สองนิ้วเลื่อน+ซูม · คีย์ลัด V R P, [ ]</label></div>
 
-  <!-- LAYER 3: INTERACTIVE LESSON DISPLAY CANVAS -->
-  <div class="card">
-    <div class="header-box">
-      <h2>📖 สื่อการสอนโต้ตอบ (Interactive Mind Map & Drama Story Engine)</h2>
-      <button class="success icon-btn" onclick="saveSingleSlideImage()">📸 เซฟรูปสไลด์</button>
-    </div>
-
-    <div class="slide-layout-wrapper" id="slideArea">
-      
-      <!-- TOP TEXT DISPLAY & METAPHOR DRAMA STORY -->
-      <div class="slide-text-header">
-        <div class="active-sentences-box" id="activeStepText">
-          กดปุ่ม "สร้างและเล่นสื่อการสอน" หรือโหลดตัวอย่างเพื่อเริ่มเรียนรู้
-        </div>
-
-        <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
-          <button class="purple icon-btn" onclick="openAllContentModal()">👁️ ดูเนื้อหาทั้งหมด (Pop-up)</button>
-        </div>
-
-        <div class="metaphor-box" id="metaphorBox" style="display:none;">
-          <div class="metaphor-title">🎭 เรื่องเล่าเปรียบเปรย (Dramatic Metaphor Story):</div>
-          <div id="metaphorText"></div>
-        </div>
-
-        <div class="summary-banner" id="summaryContainer" style="margin-top:10px;">
-          <span class="summary-text" id="stepSummary">📝 สรุปประจำสไลด์: -</span>
-          <button class="secondary icon-btn" style="padding:4px 8px; font-size:0.75rem;" onclick="speakSummaryOnly()">🔊 ฟังเฉพาะสรุป</button>
-        </div>
-      </div>
-
-      <!-- SINGLE LARGE CANVAS DISPLAY -->
-      <div class="stage-canvas" id="stageCanvas">
-        <svg class="svg-layer" id="svgLayer">
-          <defs>
-            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 0 L 10 5 L 0 10 z" fill="#2563eb"/>
-            </marker>
-            <marker id="arrow-animated" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 0 L 10 5 L 0 10 z" fill="#2563eb"/>
-            </marker>
-          </defs>
-        </svg>
-        <div class="entity-layer" id="entityLayer"></div>
-      </div>
-
-      <!-- CONTROLS BAR WITH LEFT/RIGHT BOUND BUTTONS -->
-      <div class="slide-controls-bar">
-        <button class="secondary icon-btn" onclick="prevStep()">⏮️ ย้อนกลับ</button>
-        
-        <div class="btn-group" style="margin:0;">
-          <button class="icon-btn" onclick="speakCurrentStep()">▶️ อ่านเนื้อหาหลัก</button>
-          <button class="danger icon-btn" onclick="stopSpeech()">🛑 หยุดเสียง</button>
-        </div>
-
-        <div id="stepCounter" style="font-weight:bold; font-size:0.85rem; color:var(--primary);">สเต็ป: 0 / 0</div>
-
-        <button class="icon-btn" onclick="nextStep()">ถัดไป ⏭️</button>
-      </div>
-
-    </div>
-
-    <!-- QUIZ GENERATOR PROMPT BUTTONS (BELOW CONTROL BAR) -->
-    <div class="quiz-prompt-bar">
-      <div style="width:100%; font-size:0.85rem; font-weight:bold; color:#6b21a8; margin-bottom:4px;">
-        🎬 พรอมต์สร้างแบบทดสอบละครจีนแนวตั้ง (Tutor Engine):
-      </div>
-      <button class="purple" onclick="copyQuizPrompt('sub')">🎯 คัดลอกพรอมต์โจทย์ย่อย (5 ข้อ - ละครจีน)</button>
-      <button class="purple" onclick="copyQuizPrompt('full')">📚 คัดลอกพรอมต์โจทย์รวมทั้งหมด (10 ข้อ - ละครจีน)</button>
-      <button class="secondary" onclick="copyContentText('sub')">📄 ก๊อปเนื้อหาย่อยหน้าปัจจุบัน</button>
-      <button class="secondary" onclick="copyContentText('full')">📖 ก๊อปเนื้อหาทั้งหมดทุกหน้า</button>
-    </div>
-
-    <!-- AUDIO CONTROLS -->
-    <div class="audio-panel" style="margin-top:15px;">
-      <div class="bar-group">
-        <label><span>ความเร็วเสียง (Rate)</span><span id="rateVal">1.0x</span></label>
-        <input type="range" id="rateBar" min="0.5" max="2.0" step="0.1" value="1.0" oninput="updateAudioSettings()">
-      </div>
-      <div class="bar-group">
-        <label><span>เสียงแหลมทุ้ม (Pitch)</span><span id="pitchVal">1.0x</span></label>
-        <input type="range" id="pitchBar" min="0.5" max="2.0" step="0.1" value="1.0" oninput="updateAudioSettings()">
-      </div>
-      <div class="bar-group">
-        <label><span>ระดับเสียง (Volume)</span><span id="volVal">100%</span></label>
-        <input type="range" id="volBar" min="0" max="1" step="0.1" value="1.0" oninput="updateAudioSettings()">
-      </div>
-    </div>
+  <h3>การต่อภาพ / เส้นตัดแบ่งโซน</h3>
+  <div class="row">
+    <label>ความกว้างผลลัพธ์</label><input type="number" id="ow" min="0" placeholder="อัตโนมัติ">
+    <label>ช่องว่าง</label><input type="number" id="gap" min="0" value="0">
   </div>
-
-  <!-- POP-UP MODAL FOR VIEWING ALL CONTENT -->
-  <div class="modal-overlay" id="contentModal" style="display:none;">
-    <div class="modal-card">
-      <div class="modal-header">
-        <span>📖 เนื้อหาทั้งหมดในบทเรียน (ไฮไลท์สลับชุด)</span>
-        <button class="danger icon-btn" onclick="closeAllContentModal()">✖ ปิด</button>
-      </div>
-      <div class="modal-body" id="modalBodyContent"></div>
-    </div>
+  <div class="row" style="margin-top:6px">
+    <button class="addcut-btn">✂ เพิ่มเส้นตัดกลางจอ</button>
+    <button id="clcut">ล้างเส้นตัด</button>
   </div>
+  <div id="cutinfo" style="font-size:12px;color:var(--m);margin-top:4px"></div>
+  <div id="cutdl"></div>
+  <div class="row" style="margin-top:6px">
+    <button id="sort">เรียงตามชื่อไฟล์</button>
+    <button id="clm">ล้างที่บังทั้งหมด</button>
+    <button id="cla">ลบรูปทั้งหมด</button>
+  </div>
+  <div id="info"></div>
+  <div id="export-links"></div>
 
-  <script>
-    let lessonData = null;
-    let currentStepIndex = 0;
-    const synth = window.speechSynthesis;
+  <h3>PDF / เลขหน้า</h3>
+  <div class="row" style="margin-bottom:6px">
+    <label>แบ่งเลขหน้า</label>
+    <select id="pmode"><option value="file">แบ่งตามไฟล์</option><option value="cut">แบ่งตามเส้นกำหนด</option></select>
+  </div>
+  <div class="row"><label>เริ่มเลขหน้าที่</label><button id="pshift-m" title="เลื่อนเลขหน้าลง 1">−1</button><input type="number" id="pst" value="1" style="width:70px"><button id="pshift-p" title="เลื่อนเลขหน้าขึ้น 1">+1</button><label><input type="checkbox" id="pstamp" checked> ติดเลขลงบนหน้า</label><label><input type="checkbox" id="pstamp-img"> ติดเลขลงในรูปด้วย</label></div>
+  <div class="row" style="margin-top:6px"><select id="ppos"><option value="tl">มุมบนซ้าย</option><option value="tr" selected>มุมบนขวา</option><option value="bl">มุมล่างซ้าย</option><option value="br">มุมล่างขวา</option></select><label>ขนาดเลข</label><input type="number" id="psz" value="3" min="0.5" max="25" step="0.1" style="width:68px"><label>%</label><input type="range" id="psz-r" min="0.5" max="25" step="0.1" value="3"></div>
+  <div class="row" style="margin-top:6px"><button class="pri dopdf">⬇ บันทึกเป็น PDF</button><button id="pcl">รีเซ็ตเลขอัตโนมัติ</button><button id="ppos-rst" title="คืนตำแหน่งป้ายเลขหน้ากลับสู่มุมที่เลือก">รีเซ็ตตำแหน่งเลข</button><button id="psz-rst" title="คืนขนาดป้ายเลขหน้าทั้งหมดกลับเป็นค่าหลัก">รีเซ็ตขนาดเลข</button></div>
+  <div class="row" style="margin-top:4px"><label>ลากจุดซ้าย/ขวาของเส้นตัดเพื่อปรับเอียง หรือลากปุ่ม ↕ ตรงกลางเพื่อเลื่อนทั้งเส้น · ลากป้ายเลขหน้าเพื่อย้ายตำแหน่ง และลากจุดสีส้มมุมขวาล่างเพื่อย่อขยายเฉพาะหน้านั้น</label></div>
 
-    // UPDATE PROMPT TEXT 1: CHUNK SPLITTER (STRICT CODE BLOCK FORMAT)
-    function updateChunkPromptText() {
-      const str = `ถอดข้อความจากรูปภาพ/เอกสารยาวนี้อย่างละเอียด 100% 
+  <h3>รูปทั้งหมด (บนสุด → ล่างสุด)</h3>
+  <div id="list"></div>
+</aside>
+<div id="stage" class="view">
+  <div id="empty">ลากรูปมาวางที่นี่ / กด “เพิ่มรูป” (เลือกได้ทีละหลายรูป) / วางรูปด้วย Ctrl+V<br>รูปแรกจะอยู่บนสุด รูปถัดไปต่อลงมาด้านล่าง</div>
+  <div id="wrap" hidden><canvas id="cv"></canvas><div id="cur"></div><div id="ov"></div></div>
+</div>
+</main>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+let imgs=[],uid=0,tool='view',brush=100,color='#000000',zoom=1,fit='w',draft=null,hist=[],redo=[],raf=0,rt=0,W=0,H=0,K=1,lay=[];
+let cuts=[],pageMode='file',segPn={},stampPos={},stampSize={};
+const cv=$('#cv'),ctx=cv.getContext('2d'),base=document.createElement('canvas'),bctx=base.getContext('2d'),
+  wrap=$('#wrap'),stage=$('#stage'),cur=$('#cur'),ov=$('#ov');
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.k);toast.k=setTimeout(()=>t.style.display='none',3500)}
 
-[กฎการทำงาน STRICT RULES]
-1. ห้ามตัด ห้ามลด ห้ามสรุปเนื้อหาหลักแม้แต่คำเดียว
-2. หากเป็นแบบฝึกหัด/ข้อสอบ ให้เติมคำตอบที่ถูกต้องลงในช่องว่าง หรือเฉลยท้ายคำถามทันที
-3. หากพบตัวอักษรเพี้ยน สัญลักษณ์แปลกๆ ให้แก้ไขให้อ่านเป็นภาษาไทยปกติเรียบร้อย
-4. แบ่งเนื้อหาทั้งหมดออกเป็นชุดๆ (Chunks) ให้มีปริมาณมากที่สุดเท่าที่จะเป็นไปได้ต่อกลุ่ม โดยไม่ตกหล่น
-5. [ข้อบังคับการส่งกลับ]: ให้ส่งกลับเป็นรหัส JSON ใน Markdown Code Block (\`\`\`json ... \`\`\`) เท่านั้น เพื่อให้กดปุ่ม Copy ได้ทีเดียวจบโดยไม่รวน
+/* ---------- layout ---------- */
+function layout(){
+  const auto=imgs.reduce((m,i)=>Math.max(m,i.nw),0),ow=Math.round(+$('#ow').value);
+  W=ow>0?ow:auto;const gap=Math.max(0,Math.round(+$('#gap').value||0));let y=0;
+  lay=imgs.map(i=>{const sc=W/i.nw,h=Math.max(1,Math.round(i.nh*sc)),r={i,y,h,sc};y+=h+gap;return r});
+  H=imgs.length?y-gap:0;
+  if(!imgs.length){cuts=[];segPn={};stampPos={};stampSize={}}
+  else cuts.forEach(c=>{c.yL=clamp(c.yL,0,H);c.yR=clamp(c.yR,0,H)});
+}
+function refresh(){layout();renderList();applyZoom();info();syncOverlay()}
+function info(){
+  const el=$('#info');if(!W){el.textContent='';return}
+  const s=+$('#es').value,w=Math.round(W*s),h=Math.round(H*s);
+  const big=w>16384||h>16384||w*h>268e6;
+  el.className=big?'warn':'';
+  el.textContent=`ผลลัพธ์ ${w}×${h}px (${imgs.length} รูป)`+(big?' — ใหญ่เกินที่เบราว์เซอร์รองรับ ลดสัดส่วนส่งออกหรือความกว้าง':'');
+}
 
-[รูปแบบส่งกลับ JSON ARRAY ONLY IN CODE BLOCK]
-\`\`\`json
-[
-  { "id": 1, "title": "หัวข้อชุดที่ 1", "content": "ข้อความต้นฉบับชุดที่ 1..." },
-  { "id": 2, "title": "หัวข้อชุดที่ 2", "content": "ข้อความต้นฉบับชุดที่ 2..." }
-]
-\`\`\``;
-      document.getElementById('chunkPromptText').innerText = str;
+/* ---------- cut lines & segments ---------- */
+function addCutCenter(){
+  if(!W||!H){toast('ยังไม่มีรูป');return}
+  const sr=stage.getBoundingClientRect(),cr=cv.getBoundingClientRect();
+  const y=clamp((sr.top+sr.height/2-cr.top)/cr.height*H,0,H);
+  cuts.push({id:++uid,yL:y,yR:y});
+  syncOverlay();
+  if(typeof renderList==='function')renderList();
+}
+function getSegments(){
+  if(!W||!H)return[];
+  const sorted=[...cuts].sort((a,b)=>(a.yL+a.yR)/2-(b.yL+b.yR)/2);
+  const bounds=[{yL:0,yR:0},...sorted,{yL:H,yR:H}];
+  const segs=[];
+  for(let k=0;k<bounds.length-1;k++){
+    const top=bounds[k],bot=bounds[k+1];
+    const minY=Math.min(top.yL,top.yR,bot.yL,bot.yR);
+    const maxY=Math.max(top.yL,top.yR,bot.yL,bot.yR);
+    const h=Math.max(1,Math.round(maxY-minY));
+    segs.push({index:k,top,bot,minY,maxY,h});
+  }
+  return segs;
+}
+function getPageNumberText(k){
+  if(pageMode==='cut'){
+    if(segPn[k]!=null)return String(segPn[k]);
+    const st=parseInt($('#pst').value);
+    return String((isNaN(st)?1:st)+k);
+  }
+  return typeof pnOf==='function'?pnOf(k):String(k+1);
+}
+function getStampPct(key){
+  return stampSize[key]!=null?stampSize[key]:(+$('#psz').value||3);
+}
+function getStampPos(key,pw,ph,bw,bh,fs){
+  const sp=stampPos[key];
+  if(sp)return{bx:clamp(sp.rx*pw-bw/2,0,Math.max(0,pw-bw)),by:clamp(sp.ry*ph-bh/2,0,Math.max(0,ph-bh))};
+  const pos=$('#ppos').value,m=fs*.6;
+  return{bx:pos[1]==='l'?m:Math.max(0,pw-m-bw),by:pos[0]==='t'?m:Math.max(0,ph-m-bh)};
+}
+function drawStampOnCanvas(x,key,w,h,text){
+  const pct=getStampPct(key);
+  const fs=Math.max(12,w*pct/100),pd=fs*.3;
+  x.save();
+  x.font=`600 ${fs}px Prompt,sans-serif`;x.textBaseline='top';
+  const tw=x.measureText(text).width,bw=tw+pd*2,bh=fs+pd*2;
+  const{bx,by}=getStampPos(key,w,h,bw,bh,fs);
+  x.fillStyle='rgba(255,255,255,.92)';x.fillRect(bx,by,bw,bh);
+  x.strokeStyle='#000';x.lineWidth=Math.max(1,fs/14);x.strokeRect(bx,by,bw,bh);
+  x.fillStyle='#000';x.fillText(text,bx+pd,by+pd+fs*.02);
+  x.restore();
+}
+function syncOverlay(){
+  const ci=$('#cutinfo');
+  if(ci){
+    const segs=W&&H?getSegments():[];
+    ci.textContent=W?`เส้นตัด ${cuts.length} เส้น · แบ่งได้ ${segs.length} ส่วน`:'';
+  }
+  if(!ov){
+    if(typeof renderCutDownloads==='function')renderCutDownloads();
+    return;
+  }
+  if(!W||!H){
+    ov.innerHTML='';
+    if(typeof renderCutDownloads==='function')renderCutDownloads();
+    return;
+  }
+  const cw=W*zoom,ch=H*zoom;
+  ov.style.width=cw+'px';ov.style.height=ch+'px';
+  const sorted=[...cuts].sort((a,b)=>(a.yL+a.yR)/2-(b.yL+b.yR)/2);
+  let html=`<svg class="cut-svg" viewBox="0 0 ${cw} ${ch}">`;
+  sorted.forEach(c=>{
+    html+=`<line class="cut-line" data-cid="${c.id}" x1="0" y1="${c.yL*zoom}" x2="${cw}" y2="${c.yR*zoom}"/>`;
+  });
+  html+='</svg>';
+  ov.innerHTML=html;
+  sorted.forEach(c=>{
+    const midY=(c.yL+c.yR)/2*zoom;
+    const eL=document.createElement('div');eL.className='cut-ep l';eL.style.top=(c.yL*zoom)+'px';eL.dataset.cid=c.id;eL.dataset.role='L';eL.title='ลากปรับขอบซ้าย';
+    const eR=document.createElement('div');eR.className='cut-ep r';eR.style.top=(c.yR*zoom)+'px';eR.dataset.cid=c.id;eR.dataset.role='R';eR.title='ลากปรับขอบขวา';
+    const eM=document.createElement('div');eM.className='cut-mid';eM.style.top=midY+'px';eM.dataset.cid=c.id;eM.dataset.role='M';eM.textContent='↕';eM.title='ลากเลื่อนทั้งเส้นขึ้นลง';
+    const eD=document.createElement('button');eD.className='cut-del';eD.style.top=midY+'px';eD.dataset.cid=c.id;eD.dataset.role='D';eD.textContent='✕';eD.title='ลบเส้นนี้';
+    ov.append(eL,eR,eM,eD);
+  });
+  if($('#pstamp').checked){
+    const items=pageMode==='cut'
+      ?getSegments().map((seg,k)=>({key:'c'+k,y:seg.minY,w:W,h:seg.h,t:getPageNumberText(k)}))
+      :lay.map((l,k)=>({key:'f'+k,y:l.y,w:W,h:l.h,t:getPageNumberText(k)}));
+    items.forEach(it=>{
+      const pct=getStampPct(it.key);
+      const pw=it.w*zoom,ph=it.h*zoom;
+      const fs=Math.max(12,it.w*pct/100)*zoom,pd=fs*.3;
+      ctx.save();ctx.font=`600 ${fs}px Prompt,sans-serif`;
+      const tw=ctx.measureText(it.t).width;
+      ctx.restore();
+      const bw=tw+pd*2,bh=fs+pd*2;
+      const{bx,by}=getStampPos(it.key,pw,ph,bw,bh,fs);
+      const b=document.createElement('div');
+      b.className='pbadge';
+      b.textContent=it.t;
+      const rz=document.createElement('span');
+      rz.className='pbadge-rz';
+      rz.title='ลากเพื่อย่อขยายเฉพาะหน้านี้';
+      b.appendChild(rz);
+      b.dataset.pkey=it.key;
+      b.dataset.py=it.y;
+      b.dataset.pw=pw;
+      b.dataset.ph=ph;
+      b.dataset.iw=it.w;
+      b.dataset.pct=pct;
+      Object.assign(b.style,{left:bx+'px',top:(it.y*zoom+by)+'px',fontSize:fs+'px',padding:`${pd}px`,borderWidth:Math.max(1,fs/14)+'px'});
+      b.title='ลากเพื่อเลื่อนตำแหน่งเลขหน้า';
+      ov.appendChild(b);
+    });
+  }
+  if(typeof renderCutDownloads==='function')renderCutDownloads();
+}
+
+/* ---------- drawing ---------- */
+function hull(P){P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const L=[],U=[];
+  for(const p of P){while(L.length>1&&cr(L[L.length-2],L[L.length-1],p)<=0)L.pop();L.push(p)}
+  for(let k=P.length-1;k>=0;k--){const p=P[k];while(U.length>1&&cr(U[U.length-2],U[U.length-1],p)<=0)U.pop();U.push(p)}
+  L.pop();U.pop();return L.concat(U)}
+function drawOp(c,o,from=0){
+  c.fillStyle=o.color;
+  if(o.type==='rect'){c.fillRect(o.x,o.y,o.w,o.h);return}
+  const h=o.size/2,p=o.pts;
+  if(from===0)c.fillRect(p[0][0]-h,p[0][1]-h,o.size,o.size);
+  for(let k=Math.max(1,from);k<p.length;k++){
+    const a=p[k-1],b=p[k],P=[];
+    for(const q of[a,b])P.push([q[0]-h,q[1]-h],[q[0]+h,q[1]-h],[q[0]+h,q[1]+h],[q[0]-h,q[1]+h]);
+    const hp=hull(P);c.beginPath();hp.forEach((q,j)=>j?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();c.fill();
+  }
+}
+function render(c,s){
+  c.setTransform(1,0,0,1,0,0);c.fillStyle='#fff';c.fillRect(0,0,W*s,H*s);
+  for(const{i,y,h,sc}of lay){
+    c.save();c.beginPath();c.rect(0,y*s,W*s,h*s);c.clip();
+    c.drawImage(i.el,0,y*s,W*s,h*s);
+    c.translate(0,y*s);c.scale(sc*s,sc*s);
+    i.ops.forEach(o=>drawOp(c,o));
+    c.restore();
+  }
+}
+function renderSegment(c,s,seg){
+  const w=Math.max(1,Math.round(W*s)),h=Math.max(1,Math.round(seg.h*s));
+  c.setTransform(1,0,0,1,0,0);
+  c.fillStyle='#000';
+  c.fillRect(0,0,w,h);
+  c.save();
+  c.beginPath();
+  c.moveTo(0,(seg.top.yL-seg.minY)*s);
+  c.lineTo(W*s,(seg.top.yR-seg.minY)*s);
+  c.lineTo(W*s,(seg.bot.yR-seg.minY)*s);
+  c.lineTo(0,(seg.bot.yL-seg.minY)*s);
+  c.closePath();
+  c.clip();
+  c.fillStyle='#fff';
+  c.fillRect(0,0,w,h);
+  c.translate(0,-seg.minY*s);
+  for(const{i,y,h:ih,sc}of lay){
+    c.save();c.beginPath();c.rect(0,y*s,W*s,ih*s);c.clip();
+    c.drawImage(i.el,0,y*s,W*s,ih*s);
+    c.translate(0,y*s);c.scale(sc*s,sc*s);
+    i.ops.forEach(o=>drawOp(c,o));
+    c.restore();
+  }
+  c.restore();
+}
+/* base = images+committed masks (cached); cv = base + in-progress stroke */
+function paint(){raf=0;if(!W)return;ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(base,0,0);
+  if(draft){ctx.save();ctx.scale(K,K);drawOp(ctx,draft);ctx.restore()}}
+const sched=()=>{if(!raf)raf=requestAnimationFrame(paint)};
+function redrawBase(){if(!W)return;bctx.imageSmoothingQuality='high';render(bctx,K);paint()}
+function rebuild(){
+  clearTimeout(rt);if(!W)return;
+  const dp=Math.min(window.devicePixelRatio||1,2);
+  K=Math.max(.005,Math.min(zoom*dp,16000/Math.max(W,H),Math.sqrt(24e6/(W*H))));
+  cv.width=base.width=Math.max(1,Math.round(W*K));cv.height=base.height=Math.max(1,Math.round(H*K));
+  redrawBase();
+}
+const lazy=()=>{clearTimeout(rt);rt=setTimeout(rebuild,160)};
+
+/* ---------- zoom ---------- */
+const fitZoom=m=>{const cw=stage.clientWidth-24,ch=stage.clientHeight-24;return clamp(m==='a'?Math.min(cw/W,ch/H):Math.min(cw/W,2),.02,4)};
+function sizeCss(){cv.style.width=W*zoom+'px';cv.style.height=H*zoom+'px';$('#zl').textContent=Math.round(zoom*100)+'%';$('#zs').value=Math.log2(zoom);syncOverlay()}
+function applyZoom(){
+  const has=imgs.length>0;wrap.hidden=!has;$('#empty').hidden=!!has;if(!has){syncOverlay();return}
+  zoom=fit?fitZoom(fit):clamp(zoom,.02,4);sizeCss();rebuild();
+}
+function setZoom(z,ax,ay,tx,ty,live){
+  if(!W)return;fit=null;z=clamp(z,.02,4);
+  const sr=stage.getBoundingClientRect();
+  if(ax==null){ax=tx=sr.left+sr.width/2;ay=ty=sr.top+sr.height/2}
+  const r=cv.getBoundingClientRect(),ux=(ax-r.left)/r.width,uy=(ay-r.top)/r.height;
+  zoom=z;sizeCss();
+  const r2=cv.getBoundingClientRect();
+  stage.scrollLeft+=r2.left+ux*r2.width-tx;stage.scrollTop+=r2.top+uy*r2.height-ty;
+  live?lazy():rebuild();
+}
+$('#zi').onclick=()=>setZoom(zoom*1.3);$('#zo').onclick=()=>setZoom(zoom/1.3);
+$('#zs').oninput=e=>setZoom(2**+e.target.value,undefined,undefined,undefined,undefined,true);
+$('#zf').onclick=()=>{fit='w';applyZoom();stage.scrollTo(0,0)};
+$('#za').onclick=()=>{fit='a';applyZoom();stage.scrollTo(0,0)};
+addEventListener('resize',()=>{if(fit)applyZoom()});
+$('#tg').onclick=()=>{document.querySelector('aside').hidden^=1;if(fit)applyZoom()};
+stage.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*.01),e.clientX,e.clientY,e.clientX,e.clientY,true)},{passive:false});
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+</script>
+<script>
+/* ---------- masking ---------- */
+const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]};
+function distribute(g){
+  let x0,x1,y0,y1;
+  if(g.type==='rect'){x0=g.x;x1=g.x+g.w;y0=g.y;y1=g.y+g.h}
+  else{const h=g.size/2;y0=Infinity;y1=-Infinity;for(const p of g.pts){y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}y0-=h;y1+=h}
+  const out=[];
+  for(const l of lay){
+    if(y1<=l.y||y0>=l.y+l.h)continue;
+    out.push([l.i,g.type==='rect'
+      ?{type:'rect',color:g.color,x:g.x/l.sc,y:(g.y-l.y)/l.sc,w:g.w/l.sc,h:g.h/l.sc}
+      :{type:'pen',color:g.color,size:g.size/l.sc,pts:g.pts.map(p=>[p[0]/l.sc,(p[1]-l.y)/l.sc])}]);
+  }
+  return out;
+}
+function addPts(e){
+  const n0=draft.pts.length,l=e.getCoalescedEvents?e.getCoalescedEvents():[];
+  for(const ev of(l.length?l:[e])){const p=pt(ev),q=draft.pts[draft.pts.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>=1)draft.pts.push(p)}
+  if(draft.pts.length>n0){ctx.save();ctx.scale(K,K);drawOp(ctx,draft,n0);ctx.restore()}
+}
+function commit(){
+  const g=draft;draft=null;if(!g)return;
+  if(g.type==='rect'&&(g.w<1||g.h<1)){paint();return}
+  const ent=distribute(g);if(!ent.length){paint();return}
+  const id=++uid;ent.forEach(([i,o])=>{o.id=id;i.ops.push(o)});
+  hist.push({id,ent});redo=[];
+  bctx.save();bctx.scale(K,K);drawOp(bctx,g);bctx.restore();paint();renderList();btns();
+}
+function undo(){const h=hist.pop();if(!h)return;h.ent.forEach(([i,o])=>{const k=i.ops.indexOf(o);if(k>=0)i.ops.splice(k,1)});redo.push(h);redrawBase();renderList();btns()}
+function redoF(){const h=redo.pop();if(!h)return;h.ent.forEach(([i,o])=>{if(!i.ops.includes(o))i.ops.push(o)});hist.push(h);redrawBase();renderList();btns()}
+function btns(){$('#un').disabled=!hist.length;$('#re').disabled=!redo.length}
+
+/* ---------- overlay drag: cut lines & page number badges ---------- */
+let ovDrag=null;
+ov.addEventListener('pointerdown',e=>{
+  const t=e.target;
+  if(t.dataset.role==='D'){
+    e.stopPropagation();e.preventDefault();
+    const id=+t.dataset.cid;
+    cuts=cuts.filter(c=>c.id!==id);
+    syncOverlay();
+    if(typeof renderList==='function')renderList();
+    return;
+  }
+  if(t.dataset.cid){
+    e.stopPropagation();e.preventDefault();
+    const c=cuts.find(x=>x.id===+t.dataset.cid);if(!c)return;
+    try{t.setPointerCapture(e.pointerId)}catch(_){}
+    ovDrag={kind:'cut',pid:e.pointerId,c,role:t.dataset.role,startY:e.clientY,yL0:c.yL,yR0:c.yR};
+    return;
+  }
+  if(t.classList.contains('pbadge-rz')){
+    e.stopPropagation();e.preventDefault();
+    const b=t.parentElement;
+    try{t.setPointerCapture(e.pointerId)}catch(_){}
+    ovDrag={kind:'resize',pid:e.pointerId,badge:b,key:b.dataset.pkey,startX:e.clientX,startY:e.clientY,pct0:getStampPct(b.dataset.pkey),bw0:b.offsetWidth||24};
+    return;
+  }
+  if(t.classList.contains('pbadge')){
+    e.stopPropagation();e.preventDefault();
+    try{t.setPointerCapture(e.pointerId)}catch(_){}
+    ovDrag={kind:'badge',pid:e.pointerId,el:t,key:t.dataset.pkey,startX:e.clientX,startY:e.clientY,x0:parseFloat(t.style.left)||0,y0:parseFloat(t.style.top)||0,py:+t.dataset.py,pw:+t.dataset.pw,ph:+t.dataset.ph,bw:t.offsetWidth,bh:t.offsetHeight};
+  }
+});
+addEventListener('pointermove',e=>{
+  if(!ovDrag||e.pointerId!==ovDrag.pid)return;
+  if(ovDrag.kind==='cut'){
+    const c=ovDrag.c,dy=(e.clientY-ovDrag.startY)/zoom;
+    if(ovDrag.role==='L')c.yL=clamp(ovDrag.yL0+dy,0,H);
+    else if(ovDrag.role==='R')c.yR=clamp(ovDrag.yR0+dy,0,H);
+    else{
+      const minDy=Math.max(-ovDrag.yL0,-ovDrag.yR0),maxDy=Math.min(H-ovDrag.yL0,H-ovDrag.yR0);
+      const cdy=clamp(dy,minDy,maxDy);
+      c.yL=ovDrag.yL0+cdy;c.yR=ovDrag.yR0+cdy;
     }
+    const mid=(c.yL+c.yR)/2*zoom;
+    const line=ov.querySelector(`line[data-cid="${c.id}"]`);
+    const eL=ov.querySelector(`.cut-ep.l[data-cid="${c.id}"]`);
+    const eR=ov.querySelector(`.cut-ep.r[data-cid="${c.id}"]`);
+    const eM=ov.querySelector(`.cut-mid[data-cid="${c.id}"]`);
+    const eD=ov.querySelector(`.cut-del[data-cid="${c.id}"]`);
+    if(line){line.setAttribute('y1',c.yL*zoom);line.setAttribute('y2',c.yR*zoom)}
+    if(eL)eL.style.top=(c.yL*zoom)+'px';
+    if(eR)eR.style.top=(c.yR*zoom)+'px';
+    if(eM)eM.style.top=mid+'px';
+    if(eD)eD.style.top=mid+'px';
+  }else if(ovDrag.kind==='resize'){
+    const dx=e.clientX-ovDrag.startX,dy=e.clientY-ovDrag.startY;
+    const ratio=Math.max(.2,(ovDrag.bw0+(dx+dy)*.7)/ovDrag.bw0);
+    const np=Math.round(clamp(ovDrag.pct0*ratio,.5,25)*10)/10;
+    stampSize[ovDrag.key]=np;
+    const b=ovDrag.badge;
+    const iw=+b.dataset.iw||W;
+    const fs=Math.max(12,iw*np/100)*zoom,pd=fs*.3;
+    b.dataset.pct=np;
+    b.style.fontSize=fs+'px';
+    b.style.padding=pd+'px';
+    b.style.borderWidth=Math.max(1,fs/14)+'px';
+  }else if(ovDrag.kind==='badge'){
+    const dx=e.clientX-ovDrag.startX,dy=e.clientY-ovDrag.startY;
+    const minTop=ovDrag.py*zoom,maxTop=minTop+Math.max(0,ovDrag.ph-ovDrag.bh);
+    const nx=clamp(ovDrag.x0+dx,0,Math.max(0,ovDrag.pw-ovDrag.bw));
+    const ny=clamp(ovDrag.y0+dy,minTop,maxTop);
+    ovDrag.el.style.left=nx+'px';
+    ovDrag.el.style.top=ny+'px';
+    stampPos[ovDrag.key]={rx:(nx+ovDrag.bw/2)/ovDrag.pw,ry:(ny-minTop+ovDrag.bh/2)/ovDrag.ph};
+  }
+});
+function endOvDrag(e){
+  if(!ovDrag||e.pointerId!==ovDrag.pid)return;
+  const kind=ovDrag.kind;
+  ovDrag=null;
+  syncOverlay();
+  if(kind==='cut'&&typeof renderList==='function')renderList();
+}
+addEventListener('pointerup',endOvDrag);
+addEventListener('pointercancel',endOvDrag);
 
-    // UPDATE PROMPT TEXT 2: LESSON GENERATOR (STRICT CODE BLOCK FORMAT)
-    function updateSystemPromptText() {
-      const promptStr = `คุณคือผู้เชี่ยวชาญด้าน Visual Mind Map และ Storytelling สื่อการสอน Interactive (Engine v10.0)
+/* ---------- pointers: draw (1 finger) / pan / pinch-zoom ---------- */
+const ptrs=new Map();let mode=null,last=null,pl=null;
+const pinch=()=>{const[a,b]=[...ptrs.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
+function showCur(e){
+  if(tool!=='pen'||e.pointerType==='touch'||!W){cur.style.display='none';return}
+  const r=cv.getBoundingClientRect(),inside=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+  if(!inside&&mode!=='draw'){cur.style.display='none';return}
+  const s=brush*zoom;
+  Object.assign(cur.style,{display:'block',width:s+'px',height:s+'px',left:(e.clientX-r.left-s/2)+'px',top:(e.clientY-r.top-s/2)+'px'});
+}
+stage.addEventListener('pointerdown',e=>{
+  if(!W)return;
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  try{stage.setPointerCapture(e.pointerId)}catch(_){}
+  if(ptrs.size===2){if(draft){draft=null;paint()}mode='pinch';pl=pinch();cur.style.display='none';return}
+  if(ptrs.size>2)return;
+  if(tool!=='view'&&e.target===cv&&e.button===0){
+    mode='draw';const p=pt(e);
+    if(tool==='rect')draft={type:'rect',x:p[0],y:p[1],w:0,h:0,color,s:p};
+    else{draft={type:'pen',pts:[p],size:brush,color};ctx.save();ctx.scale(K,K);drawOp(ctx,draft);ctx.restore()}
+  }else{mode='pan';last={x:e.clientX,y:e.clientY};stage.classList.add('panning')}
+});
+stage.addEventListener('pointermove',e=>{
+  showCur(e);
+  const p=ptrs.get(e.pointerId);if(!p)return;
+  if(mode==='pinch'&&ptrs.size===2){p.x=e.clientX;p.y=e.clientY;const n=pinch();setZoom(zoom*n.d/pl.d,pl.x,pl.y,n.x,n.y,true);pl=n;return}
+  if(mode==='draw'&&draft){
+    if(draft.type==='rect'){const q=pt(e),s=draft.s;draft.x=Math.min(s[0],q[0]);draft.y=Math.min(s[1],q[1]);draft.w=Math.abs(q[0]-s[0]);draft.h=Math.abs(q[1]-s[1]);sched()}
+    else addPts(e);
+  }else if(mode==='pan'&&last){stage.scrollLeft-=e.clientX-last.x;stage.scrollTop-=e.clientY-last.y;last={x:e.clientX,y:e.clientY}}
+  p.x=e.clientX;p.y=e.clientY;
+});
+function endPtr(e){
+  if(!ptrs.has(e.pointerId))return;
+  ptrs.delete(e.pointerId);
+  if(mode==='draw'){if(e.type==='pointerup')commit();else{draft=null;paint()}}
+  if(ptrs.size===0){mode=null;stage.classList.remove('panning')}
+  else if(mode==='pinch'&&ptrs.size===1){const r=[...ptrs.values()][0];mode='pan';last={x:r.x,y:r.y};stage.classList.add('panning')}
+}
+stage.addEventListener('pointerup',endPtr);stage.addEventListener('pointercancel',endPtr);
+stage.addEventListener('pointerleave',()=>{if(!ptrs.size)cur.style.display='none'});
 
-[กฎเหล็กการสร้างสื่อ STRICT RULES]
-1. ทำสื่อ 1 สไลด์ต่อ 1 เนื้อหาย่อยอย่างทั่วถึง (1 Slide per Content Unit)
-2. ห้ามตัด ห้ามลดข้อความเด็ดขาด
-3. เอาตัวเลขรันลำดับหน้าประโยคออก (No Sentence Numbering)
-4. การเชื่อมโยง: เน้นการโยงเส้น Mind Map (Lines) โดยให้ x, y ของโหนดกระจายตัวสมดุล สวยงาม
-5. หากไม่มี Emoji ตรงๆ ให้ใช้ Compound Emoji เช่น ["⛵", "🔥"] หรือใช้ URL รูปภาพในฟิลด์ "imageUrl"
-6. สร้าง "metaphorStory" เรื่องเล่าเปรียบเปรยเชิงละครดราม่า/เหนือคาดหมาย เพื่อความจดจำง่าย
-7. [ข้อบังคับการส่งกลับ]: ให้ส่งรหัส JSON ครอบด้วย Markdown Code Block (\`\`\`json ... \`\`\`) เท่านั้น เพื่อให้กด Copy ได้ทีเดียวจบ ห้ามมีข้อความอื่นนอก Code Block
+/* ---------- tools ---------- */
+function setTool(t){tool=t;document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));stage.className=t;cur.style.display='none'}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
+function setBrush(v){brush=clamp(Math.round(+v)||1,1,10000);$('#bn').value=brush;$('#bs').value=Math.min(brush,1000);
+  document.querySelectorAll('#pre button').forEach(b=>b.classList.toggle('on',+b.dataset.s===brush))}
+document.querySelectorAll('#pre button').forEach(b=>b.onclick=()=>{setBrush(b.dataset.s);setTool('pen')});
+$('#bs').oninput=e=>setBrush(e.target.value);
+$('#bn').oninput=e=>{if(e.target.value!=='')setBrush(e.target.value)};
+$('#col').oninput=e=>color=e.target.value;
+$('#cb').onclick=()=>{color='#000000';$('#col').value=color};
+$('#cw').onclick=()=>{color='#ffffff';$('#col').value=color};
+$('#un').onclick=undo;$('#re').onclick=redoF;
+$('#ow').onchange=$('#gap').onchange=refresh;$('#es').onchange=info;
+document.querySelectorAll('#addcut,.addcut-btn').forEach(b=>b.onclick=addCutCenter);
+$('#clcut').onclick=()=>{cuts=[];syncOverlay();if(typeof renderList==='function')renderList()};
+$('#pmode').onchange=e=>{pageMode=e.target.value;syncOverlay();if(typeof renderList==='function')renderList()};
+$('#pstamp').addEventListener('change',syncOverlay);
+$('#ppos').addEventListener('change',syncOverlay);
+$('#psz').addEventListener('input',e=>{if($('#psz-r')&&e.target.value!=='')$('#psz-r').value=e.target.value;syncOverlay()});
+$('#psz-r').addEventListener('input',e=>{$('#psz').value=e.target.value;syncOverlay()});
+$('#pst').addEventListener('input',syncOverlay);
+$('#pst').addEventListener('change',syncOverlay);
+function shiftPages(d){
+  const st=parseInt($('#pst').value);
+  $('#pst').value=(isNaN(st)?1:st)+d;
+  if(pageMode==='file'){imgs.forEach(im=>{if(im.pn!=null&&/^-?\d+$/.test(im.pn))im.pn=String(+im.pn+d)})}
+  else{Object.keys(segPn).forEach(k=>{if(segPn[k]!=null&&/^-?\d+$/.test(segPn[k]))segPn[k]=String(+segPn[k]+d)})}
+  if(typeof renderList==='function')renderList();
+  syncOverlay();
+}
+$('#pshift-m').onclick=()=>shiftPages(-1);
+$('#pshift-p').onclick=()=>shiftPages(1);
+$('#ppos-rst').onclick=()=>{stampPos={};syncOverlay()};
+$('#psz-rst').onclick=()=>{stampSize={};syncOverlay()};
+$('#pcl').addEventListener('click',()=>{segPn={};syncOverlay()});
+addEventListener('keydown',e=>{
+  if(/INPUT|SELECT/.test(e.target.tagName)&&e.target.type!=='range')return;
+  const k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redoF():undo()}
+  else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redoF()}
+  else if(!e.ctrlKey&&!e.metaKey){
+    if(k==='v')setTool('view');else if(k==='r')setTool('rect');else if(k==='p')setTool('pen');
+    else if(k==='[')setBrush(brush*.8-1);else if(k===']')setBrush(brush*1.25+1);
+  }
+});
+</script>
+<script>
+/* ---------- images ---------- */
+async function add(files){
+  files=[...files].filter(f=>f.type.startsWith('image/'));if(!files.length)return;
+  const res=await Promise.all(files.map(async f=>{
+    try{const el=await createImageBitmap(f);return{id:++uid,name:f.name,el,nw:el.width,nh:el.height,ops:[],url:URL.createObjectURL(f)}}catch(e){return null}}));
+  const ok=res.filter(Boolean);if(ok.length<files.length)toast('บางไฟล์เปิดไม่ได้');
+  imgs.push(...ok);refresh();
+}
+$('#add').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{add(e.target.files);e.target.value=''};
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();add(e.dataTransfer.files)});
+addEventListener('paste',e=>{if(e.clipboardData.files.length)add(e.clipboardData.files)});
+$('#sort').onclick=()=>{imgs.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));refresh()};
+$('#clm').onclick=()=>{imgs.forEach(i=>i.ops=[]);hist=[];redo=[];redrawBase();renderList();btns()};
+$('#cla').onclick=()=>{imgs.forEach(i=>URL.revokeObjectURL(i.url));imgs=[];hist=[];redo=[];refresh();btns()};
+function renderList(){
+  const L=$('#list');L.innerHTML='';
+  imgs.forEach((im,k)=>{
+    const d=document.createElement('div');d.className='it';
+    d.innerHTML=`<img src="${im.url}" data-a="go"><div class="nm"><b>${k+1}.</b> ${esc(im.name)}<br><small>${im.nw}×${im.nh}${im.ops.length?' · บัง '+im.ops.length:''}</small></div><input class="pn${im.pn!=null?' cu':''}" value="${esc(pnOf(k))}" title="เลขหน้า"><div class="bt"><button data-a="up">▲</button><button data-a="dn">▼</button><button data-a="x">✕</button></div>`;
+    d.onclick=e=>{
+      const a=e.target.dataset.a;if(!a)return;
+      if(a==='go')stage.scrollTo({top:wrap.offsetTop+lay[k].y*zoom-10,behavior:'smooth'});
+      else if(a==='x'){URL.revokeObjectURL(im.url);imgs.splice(k,1);refresh()}
+      else{const j=a==='up'?k-1:k+1;if(j<0||j>=imgs.length)return;[imgs[k],imgs[j]]=[imgs[j],imgs[k]];refresh()}
+    };
+    const pi=d.querySelector('.pn');pi.oninput=()=>{const v=pi.value.trim();im.pn=v===''?null:v;pi.classList.toggle('cu',im.pn!=null)};
+    L.appendChild(d);
+  });
+}
 
-[โครงสร้าง JSON STRICT FORMAT]
-\`\`\`json
-{
-  "title": "ชื่อบทเรียน",
-  "steps": [
-    {
-      "step": 1,
-      "splitSentences": ["ข้อความเนื้อหาต้นฉบับสมบูรณ์..."],
-      "summary": "สรุปสไลด์ 1",
-      "metaphorStory": "🎭 เรื่องเล่าเปรียบเปรยละคร...",
-      "entities": [
-        {
-          "id": "e1",
-          "emojis": ["🚗"],
-          "imageUrl": "",
-          "hasBg": true,
-          "label": "รถเก๋ง",
-          "style": "warning",
-          "x": 30,
-          "y": 50,
-          "scale": 1.0
-        },
-        {
-          "id": "e2",
-          "emojis": ["🚕"],
-          "hasBg": true,
-          "label": "รถแท็กซี่",
-          "style": "highlight",
-          "x": 70,
-          "y": 50,
-          "scale": 1.0
-        }
-      ],
-      "lines": [
-        {"from": "e1", "to": "e2", "label": "เชื่อมโยง", "type": "arrow"}
-      ]
+/* ---------- export ---------- */
+function save(blob,name){
+  const url=URL.createObjectURL(blob);
+  const box=$('#export-links');
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:4px';
+  const a1=document.createElement('a');a1.className='exlink';a1.style.flex='1';
+  a1.href=url;a1.download=name;a1.textContent='⬇ '+name+' ('+Math.round(blob.size/1024)+' KB)';
+  const a2=document.createElement('a');a2.className='exlink';a2.href=url;a2.target='_blank';a2.rel='noopener';a2.textContent='เปิดดู';
+  row.append(a1,a2);
+  try{
+    const f=new File([blob],name,{type:blob.type});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){
+      const b=document.createElement('button');b.textContent='แชร์';
+      b.onclick=()=>navigator.share({files:[f]}).catch(()=>{});row.append(b);
     }
-  ]
-}\`\`\``;
-      document.getElementById('systemPrompt').innerText = promptStr;
+  }catch(_){}
+  box.prepend(row);
+  while(box.children.length>6)box.lastChild.remove();
+  const t=document.createElement('a');t.href=url;t.download=name;document.body.appendChild(t);t.click();t.remove();
+  toast('สร้างไฟล์แล้ว ถ้าไม่โหลดเอง ให้กดลิงก์สีน้ำเงินในแผงด้านข้าง');
+}
+function segCanvas(k,seg,s,stamp){
+  const w=Math.max(1,Math.round(W*s)),h=Math.max(1,Math.round(seg.h*s));
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d');if(!x)return null;
+  x.imageSmoothingQuality='high';renderSegment(x,s,seg);
+  if(stamp){
+    const st=parseInt($('#pst').value);
+    const t=pageMode==='cut'?getPageNumberText(k):String((isNaN(st)?1:st)+k);
+    drawStampOnCanvas(x,'c'+k,w,h,t);
+  }
+  return c;
+}
+async function saveSeg(k,btn){
+  const seg=getSegments()[k];if(!seg)return;
+  btn.classList.add('busy');await new Promise(r=>setTimeout(r,20));
+  const s=+$('#es').value,jpg=$('#ef').value==='jpg';
+  const c=segCanvas(k,seg,s,$('#pstamp-img').checked);
+  if(!c){btn.classList.remove('busy');toast('ภาพใหญ่เกินไป ลองลดสัดส่วนส่งออก');return}
+  c.toBlob(b=>{btn.classList.remove('busy');
+    b?save(b,'part-'+(k+1)+'.'+(jpg?'jpg':'png')):toast('สร้างไฟล์ไม่สำเร็จ ลองลดสัดส่วนส่งออก')},
+    jpg?'image/jpeg':'image/png',.92);
+}
+function renderCutDownloads(){
+  const box=$('#cutdl');if(!box)return;box.innerHTML='';
+  if(!W||!H||!cuts.length)return;
+  getSegments().forEach((seg,k)=>{
+    const b=document.createElement('button');b.className='cutdl-btn';
+    b.textContent='⬇ รูป '+(k+1);b.title='บันทึกรูปที่ '+(k+1);
+    b.onclick=()=>saveSeg(k,b);box.appendChild(b);
+  });
+}
+$('#ex').onclick=()=>{
+  if(!W){toast('ยังไม่มีรูป');return}
+  const s=+$('#es').value,jpg=$('#ef').value==='jpg',c=document.createElement('canvas');
+  c.width=Math.round(W*s);c.height=Math.round(H*s);
+  const x=c.getContext('2d');if(!x){toast('ภาพใหญ่เกินไป ลองลดสัดส่วนส่งออก');return}
+  x.imageSmoothingQuality='high';render(x,s);
+  c.toBlob(b=>b?save(b,'stack.'+(jpg?'jpg':'png')):toast('สร้างไฟล์ไม่สำเร็จ ภาพใหญ่เกินไป ลองลดสัดส่วนส่งออก'),jpg?'image/jpeg':'image/png',.92);
+};
+/* ---------- PDF (1 image = 1 page, no library) ---------- */
+function pnOf(k){const im=imgs[k];if(im&&im.pn!=null)return String(im.pn);const st=parseInt($('#pst').value);return String((isNaN(st)?1:st)+k)}
+$('#pst').onchange=renderList;
+$('#pcl').onclick=()=>{imgs.forEach(i=>i.pn=null);renderList()};
+function pageCanvas(im,k,s){
+  const w=Math.max(1,Math.round(im.nw*s)),h=Math.max(1,Math.round(im.nh*s)),c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d');if(!x)return null;
+  x.fillStyle='#fff';x.fillRect(0,0,w,h);x.imageSmoothingQuality='high';x.drawImage(im.el,0,0,w,h);
+  x.save();x.scale(s,s);im.ops.forEach(o=>drawOp(x,o));x.restore();
+  if($('#pstamp').checked){
+    const fs=Math.max(12,w*(+$('#psz').value||3)/100),t=pnOf(k),pos=$('#ppos').value,m=fs*.6,pd=fs*.3;
+    x.font=`600 ${fs}px Prompt,sans-serif`;x.textBaseline='top';
+    const tw=x.measureText(t).width,bw=tw+pd*2,bh=fs+pd*2;
+    const bx=pos[1]==='l'?m:w-m-bw,by=pos[0]==='t'?m:h-m-bh;
+    x.fillStyle='rgba(255,255,255,.92)';x.fillRect(bx,by,bw,bh);
+    x.strokeStyle='#000';x.lineWidth=Math.max(1,fs/14);x.strokeRect(bx,by,bw,bh);
+    x.fillStyle='#000';x.fillText(t,bx+pd,by+pd+fs*.02);
+  }
+  return c;
+}
+function buildPDF(pages){
+  const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const put=d=>{const b=typeof d==='string'?enc.encode(d):d;parts.push(b);len+=b.length};
+  const obj=(id,f)=>{offs[id]=len;put(id+' 0 obj\n');f();put('\nendobj\n')};
+  const n=pages.length;
+  put('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+  obj(1,()=>put('<</Type/Catalog/Pages 2 0 R>>'));
+  obj(2,()=>put(`<</Type/Pages/Count ${n}/Kids[${pages.map((_,k)=>(3+3*k)+' 0 R').join(' ')}]>>`));
+  pages.forEach((p,k)=>{
+    const a=3+3*k,cs=`q ${p.pw} 0 0 ${p.ph} 0 0 cm /I Do Q`;
+    obj(a,()=>put(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${p.pw} ${p.ph}]/Resources<</XObject<</I ${a+2} 0 R>>>>/Contents ${a+1} 0 R>>`));
+    obj(a+1,()=>put(`<</Length ${cs.length}>>\nstream\n${cs}\nendstream`));
+    obj(a+2,()=>{put(`<</Type/XObject/Subtype/Image/Width ${p.w}/Height ${p.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${p.jpg.length}>>\nstream\n`);put(p.jpg);put('\nendstream')});
+  });
+  const xr=len,tot=3*n+3;
+  put(`xref\n0 ${tot}\n0000000000 65535 f \n`);
+  for(let i=1;i<tot;i++)put(String(offs[i]).padStart(10,'0')+' 00000 n \n');
+  put(`trailer\n<</Size ${tot}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+let pdfBusy=false;
+async function exportPDF(){
+  if(!imgs.length){toast('ยังไม่มีรูป');return}
+  if(pdfBusy)return;pdfBusy=true;
+  const s=+$('#es').value,pages=[];
+  const jobs=(pageMode==='cut'&&cuts.length)
+    ?getSegments().map((seg,k)=>()=>segCanvas(k,seg,s,$('#pstamp').checked))
+    :imgs.map((_,k)=>()=>pageCanvas(imgs[k],k,s));
+  try{
+    for(let k=0;k<jobs.length;k++){
+      toast(`กำลังสร้าง PDF… หน้า ${k+1}/${jobs.length}`);
+      await new Promise(r=>setTimeout(r,20));
+      const c=jobs[k]();if(!c)throw 0;
+      const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(!b)throw 0;
+      const f=Math.min(.75,14400/Math.max(c.width,c.height));
+      pages.push({w:c.width,h:c.height,pw:+(c.width*f).toFixed(2),ph:+(c.height*f).toFixed(2),jpg:new Uint8Array(await b.arrayBuffer())});
     }
-
-    function copyChunkPrompt() {
-      navigator.clipboard.writeText(document.getElementById('chunkPromptText').innerText).then(() => {
-        alert('คัดลอก พรอมต์แยกชุดเนื้อหา เรียบร้อย!');
-      });
-    }
-
-    function copyPrompt() {
-      let promptStr = document.getElementById('systemPrompt').innerText;
-      const customInterest = document.getElementById('customInterestInput').value.trim();
-      if (customInterest) {
-        promptStr += `\n\n[ความสนใจพิเศษเพิ่มเติมของผู้เรียนในการสุ่มสื่อความรู้]:\nกรุณาผสมผสานเรื่องราวเกี่ยวกับ "${customInterest}" เข้าไปในตัวอย่างหรือสไลด์สุ่มความรู้ด้วย`;
-      }
-      navigator.clipboard.writeText(promptStr).then(() => {
-        alert('คัดลอก System Prompt v10.0 เรียบร้อย!');
-      });
-    }
-
-    async function pasteChunkJSON() {
-      try {
-        const text = await navigator.clipboard.readText();
-        const cleanText = extractJsonFromCodeBlock(text);
-        document.getElementById('chunkJsonInput').value = cleanText;
-      } catch (err) {
-        const fallbackText = prompt("กรุณาวางรหัส JSON Chunk ที่นี่:");
-        if (fallbackText) document.getElementById('chunkJsonInput').value = extractJsonFromCodeBlock(fallbackText);
-      }
-    }
-
-    function parseChunks() {
-      try {
-        const rawText = document.getElementById('chunkJsonInput').value;
-        const cleanJsonText = extractJsonFromCodeBlock(rawText);
-        const data = JSON.parse(cleanJsonText);
-        const grid = document.getElementById('chunkGrid');
-        grid.innerHTML = '';
-
-        if (!Array.isArray(data)) throw new Error("รูปแบบต้องเป็น JSON Array");
-
-        data.forEach(item => {
-          const btn = document.createElement('button');
-          btn.className = 'chunk-btn';
-          btn.innerHTML = `<span class="badge">ชุดที่ ${item.id}</span> <span>${item.title || 'ไม่มีหัวข้อ'}</span>`;
-          
-          btn.onclick = () => {
-            let promptStr = document.getElementById('systemPrompt').innerText;
-            const customInterest = document.getElementById('customInterestInput').value.trim();
-            if (customInterest) {
-              promptStr += `\n[ความสนใจพิเศษเพิ่มเติม]: เน้นแทรกเรื่อง "${customInterest}"`;
-            }
-            const fullPayload = promptStr + "\n\n[ข้อความเนื้อหาที่ต้องนำไปสร้างสื่อการสอน]:\n" + item.content;
-            
-            navigator.clipboard.writeText(fullPayload).then(() => {
-              document.getElementById('jsonInput').value = '';
-              btn.classList.add('used');
-              alert(`คัดลอกชุดที่ ${item.id} พร้อม System Prompt เรียบร้อย!`);
-            });
-          };
-
-          grid.appendChild(btn);
-        });
-      } catch (e) {
-        alert('รูปแบบ JSON Chunk ไม่ถูกต้อง กรุณาตรวจสอบรหัส');
-      }
-    }
-
-    // HELPER TO EXTRACT JSON FROM CODE BLOCK
-    function extractJsonFromCodeBlock(text) {
-      if (!text) return '';
-      const codeBlockMatch = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
-      if (codeBlockMatch && codeBlockMatch[1]) {
-        return codeBlockMatch[1].trim();
-      }
-      return text.trim();
-    }
-
-    async function pasteJSON() {
-      try {
-        const text = await navigator.clipboard.readText();
-        document.getElementById('jsonInput').value = extractJsonFromCodeBlock(text);
-      } catch (err) {
-        const fallbackText = prompt("กรุณาวางรหัส JSON ที่นี่:");
-        if (fallbackText) document.getElementById('jsonInput').value = extractJsonFromCodeBlock(fallbackText);
-      }
-    }
-
-    function clearJSON() {
-      document.getElementById('jsonInput').value = '';
-      stopSpeech();
-      resetStage();
-    }
-
-    function loadSample() {
-      const sample = {
-        "title": "Mind Map การใช้พลังงานในการขนส่ง",
-        "steps": [
-          {
-            "step": 1,
-            "splitSentences": [
-              "ภาคการขนส่งเป็นภาคส่วนที่ใช้น้ำมันเชื้อเพลิงมากที่สุดในประเทศ"
-            ],
-            "summary": "สรุปสไลด์ 1: ปริมาณการใช้น้ำมันในภาคขนส่ง",
-            "metaphorStory": "🚕 รถเก๋งต่อคิวเติมน้ำมันถอนหายใจคิ้วขมวด 'รถแท็กซี่ต่อยาวขนาดนี้ ขนส่งกินน้ำมันเยอะจริงๆ!'",
-            "entities": [
-              {
-                "id": "car",
-                "emojis": ["🚗", "😤"],
-                "emojiLayout": "side-by-side",
-                "hasBg": true,
-                "label": "รถเก๋งบ่นคิ้วขมวด",
-                "style": "warning",
-                "x": 30,
-                "y": 50,
-                "scale": 1.0
-              },
-              {
-                "id": "taxi",
-                "emojis": ["🚕", "⛽"],
-                "emojiLayout": "side-by-side",
-                "hasBg": true,
-                "label": "คิวแท็กซี่เติมน้ำมัน",
-                "style": "highlight",
-                "x": 70,
-                "y": 50,
-                "scale": 1.0
-              }
-            ],
-            "lines": [
-              {"from": "car", "to": "taxi", "label": "ใช้น้ำมันมากที่สุด", "type": "arrow"}
-            ]
-          },
-          {
-            "step": 2,
-            "splitSentences": [
-              "การพัฒนาพลังงานทดแทน เช่น รถยนต์ไฟฟ้า (EV) ช่วยลดการพึ่งพาน้ำมันดิบ"
-            ],
-            "summary": "สรุปสไลด์ 2: พลังงานทดแทนและยานยนต์ไฟฟ้า",
-            "metaphorStory": "⚡ รถไฟฟ้า EV ยิ้มแย้มเดินผ่านปั๊มน้ำมัน 'ไม่ต้องง้อน้ำมันดิบอีกต่อไป!'",
-            "entities": [
-              {
-                "id": "ev",
-                "emojis": ["🏎️", "⚡"],
-                "emojiLayout": "side-by-side",
-                "hasBg": true,
-                "label": "รถยนต์ไฟฟ้า EV",
-                "style": "highlight",
-                "x": 30,
-                "y": 50,
-                "scale": 1.0
-              },
-              {
-                "id": "oil",
-                "emojis": ["🛢️", "❌"],
-                "emojiLayout": "side-by-side",
-                "hasBg": true,
-                "label": "ลดการใช้น้ำมันดิบ",
-                "style": "danger",
-                "x": 70,
-                "y": 50,
-                "scale": 1.0
-              }
-            ],
-            "lines": [
-              {"from": "ev", "to": "oil", "label": "ทดแทนน้ำมัน", "type": "arrow"}
-            ]
-          }
-        ]
-      };
-      document.getElementById('jsonInput').value = JSON.stringify(sample, null, 2);
-      renderLesson();
-    }
-
-    function renderLesson() {
-      try {
-        const rawInput = document.getElementById('jsonInput').value;
-        const cleanJson = extractJsonFromCodeBlock(rawInput);
-        lessonData = JSON.parse(cleanJson);
-        
-        // BUILD SYNTHESIZED INTEGRATED SUMMARY SLIDE AND RANDOM KNOWLEDGE SLIDE
-        buildExtraSlides();
-
-        currentStepIndex = 0;
-        showStep(currentStepIndex);
-      } catch (e) {
-        alert('รูปแบบ JSON ไม่ถูกต้อง กรุณาตรวจสอบรหัส JSON');
-      }
-    }
-
-    // BUILD SLIDE N+1 (INTEGRATED SUMMARY) & SLIDE N+2 (RANDOM KNOWLEDGE MIND MAP)
-    function buildExtraSlides() {
-      if (!lessonData || !lessonData.steps) return;
-      
-      // REMOVE PREVIOUS EXTRA SLIDES IF RE-RENDERING
-      lessonData.steps = lessonData.steps.filter(s => !s.isExtraSlide);
-
-      // 1. INTEGRATED SUMMARY SLIDE
-      const allEntities = [];
-      const allLines = [];
-      const allSentences = [];
-
-      lessonData.steps.forEach((st, idx) => {
-        allSentences.push(`[สไลด์ ${idx + 1}]: ${st.splitSentences ? st.splitSentences.join(' ') : ''}`);
-        
-        if (st.entities) {
-          st.entities.forEach(ent => {
-            const newId = `sum_${st.step}_${ent.id}`;
-            allEntities.push({
-              ...ent,
-              id: newId,
-              originalStep: st.step,
-              originalLabel: ent.label,
-              label: `[สไลด์ ${st.step}] ${ent.label}`
-            });
-          });
-        }
-      });
-
-      // AUTO DISTRIBUTE ENTITIES ON INTEGRATED CANVAS GRID
-      const count = allEntities.length;
-      const cols = Math.ceil(Math.sqrt(count));
-      const rows = Math.ceil(count / cols);
-      
-      allEntities.forEach((ent, i) => {
-        const r = Math.floor(i / cols);
-        const c = i % cols;
-        ent.x = Math.round(15 + (c * (70 / Math.max(1, cols - 1))));
-        ent.y = Math.round(20 + (r * (60 / Math.max(1, rows - 1))));
-      });
-
-      // CONNECT SUMMARY ENTITIES CHRONOLOGICALLY
-      for (let i = 0; i < allEntities.length - 1; i++) {
-        allLines.push({
-          from: allEntities[i].id,
-          to: allEntities[i+1].id,
-          label: 'เชื่อมโยงภาพรวม',
-          type: 'animated-arrow'
-        });
-      }
-
-      const summarySlide = {
-        isExtraSlide: true,
-        isSummarySlide: true,
-        step: lessonData.steps.length + 1,
-        splitSentences: ["🌐 สไลด์สรุปภาพรวมเนื้อหาทั้งหมดของบทเรียน คลิกโหนดเพื่อดูรายละเอียดแต่ละสไลด์"],
-        summary: "รวมโหนดสื่อการสอนและองค์ความรู้ทั้งหมดในระบบ",
-        metaphorStory: "🎭 ฉากรวมมิตรตัวละครทุกตัวออกมาจับมือและเชื่อมโยงความรู้เข้าด้วยกันอย่างสมบูรณ์!",
-        entities: allEntities,
-        lines: allLines
-      };
-
-      // 2. RANDOM KNOWLEDGE MIND MAP SLIDE
-      const customInterest = document.getElementById('customInterestInput').value.trim() || 'เทคโนโลยีอัจฉริยะและการเรียนรู้แห่งอนาคต';
-      const randomKnowledgeSlide = {
-        isExtraSlide: true,
-        isRandomSlide: true,
-        step: lessonData.steps.length + 2,
-        splitSentences: [`📰 สรุปความรู้และข่าวสารสุ่มที่น่าสนใจประจำวัน (เน้นหัวข้อ: ${customInterest})`],
-        summary: `เกร็ดความรู้และอัปเดตเทรนด์น่ารู้เกี่ยวกับ ${customInterest}`,
-        metaphorStory: "🎭 ประตูกาลเวลาเปิดออก นำเสนอความรู้ใหม่จากโลกภายนอกที่สุ่มมาให้เรียนรู้เพิ่ม!",
-        entities: [
-          { id: "rk1", emojis: ["💡"], label: customInterest, style: "highlight", x: 50, y: 30, scale: 1.1 },
-          { id: "rk2", emojis: ["🚀", "⚡"], emojiLayout: "side-by-side", label: "นวัตกรรมก้าวกระโดด", style: "warning", x: 25, y: 65, scale: 1.0 },
-          { id: "rk3", emojis: ["🌐", "📚"], emojiLayout: "side-by-side", label: "การประยุกต์ใช้รอบตัว", style: "highlight", x: 75, y: 65, scale: 1.0 }
-        ],
-        lines: [
-          { from: "rk1", to: "rk2", label: "การพัฒนา", type: "animated-arrow" },
-          { from: "rk1", to: "rk3", label: "ส่งผลกระทบ", type: "arrow" }
-        ]
-      };
-
-      lessonData.steps.push(summarySlide);
-      lessonData.steps.push(randomKnowledgeSlide);
-    }
-
-    function showStep(index) {
-      if (!lessonData || !lessonData.steps[index]) return;
-
-      stopSpeech();
-
-      const step = lessonData.steps[index];
-      const stageCanvas = document.getElementById('stageCanvas');
-      const entityLayer = document.getElementById('entityLayer');
-
-      const sentences = step.splitSentences || [];
-      let sentenceHTML = sentences.map(s => `<div style="margin-bottom:4px;">🔹 ${s}</div>`).join('');
-      
-      document.getElementById('activeStepText').innerHTML = sentenceHTML || 'ไม่มีเนื้อหาประโยค';
-      document.getElementById('stepSummary').innerText = `📝 สรุปประจำสไลด์: ${step.summary || '-'}`;
-      document.getElementById('stepCounter').innerText = `สเต็ป: ${index + 1} / ${lessonData.steps.length}`;
-
-      const metaphorBox = document.getElementById('metaphorBox');
-      if (step.metaphorStory) {
-        metaphorBox.style.display = 'block';
-        document.getElementById('metaphorText').innerText = step.metaphorStory;
-      } else {
-        metaphorBox.style.display = 'none';
-      }
-
-      entityLayer.innerHTML = '';
-      
-      const cWidth = stageCanvas.clientWidth || 800;
-      const cHeight = stageCanvas.clientHeight || 500;
-      const entityPositions = {};
-
-      // AUTO-SCALING EMOJIS BASED ON ENTITY COUNT
-      const entityCount = step.entities ? step.entities.length : 0;
-      let autoScale = 1.0;
-      if (entityCount > 8) autoScale = 0.75;
-      else if (entityCount > 5) autoScale = 0.85;
-
-      step.entities.forEach(ent => {
-        const xPos = (ent.x / 100) * cWidth;
-        const yPos = (ent.y / 100) * cHeight;
-        entityPositions[ent.id] = { x: xPos, y: yPos };
-
-        const div = document.createElement('div');
-        const styleClass = ent.style ? ` style-${ent.style}` : '';
-        const scaleVal = (ent.scale !== undefined ? ent.scale : 1.0) * autoScale;
-
-        div.className = 'entity' + styleClass;
-        div.style.left = `${xPos}px`;
-        div.style.top = `${yPos}px`;
-        div.style.transform = `translate(-50%, -50%) scale(${scaleVal})`;
-
-        let visualHTML = '';
-        if (ent.imageUrl) {
-          visualHTML = `<img src="${ent.imageUrl}" class="entity-img" alt="entity" />`;
-        } else {
-          const emojiList = ent.emojis || (ent.emoji ? [ent.emoji] : ['💡']);
-          const bgClass = ent.hasBg ? ' has-bg' : '';
-
-          if (ent.emojiLayout === 'overlay' && emojiList.length > 1) {
-            visualHTML = `
-              <div class="emoji-wrapper${bgClass}">
-                <span class="emoji-main">${emojiList[0]}</span>
-                <span class="emoji-overlay">${emojiList[1]}</span>
-              </div>
-            `;
-          } else if (ent.emojiLayout === 'side-by-side' && emojiList.length > 1) {
-            visualHTML = `
-              <div class="emoji-wrapper${bgClass}">
-                <span class="emoji-main">${emojiList[0]}</span>
-                <span class="emoji-sub">${emojiList[1]}</span>
-              </div>
-            `;
-          } else {
-            visualHTML = `
-              <div class="emoji-wrapper${bgClass}">
-                ${emojiList.map(e => `<span class="emoji-main">${e}</span>`).join('')}
-              </div>
-            `;
-          }
-        }
-
-        // TEXT LABEL WITH CLICK-TO-EXPAND & CLICK SUMMARY DETAILS
-        div.innerHTML = `${visualHTML}<span class="label" onclick="handleEntityClick(this, '${ent.originalStep || ''}')">${ent.label}</span>`;
-        
-        makeEntityDraggable(div, stageCanvas, ent.id, entityPositions, step.lines);
-        entityLayer.appendChild(div);
-      });
-
-      renderLines(step.lines, entityPositions);
-    }
-
-    function handleEntityClick(elm, originalStep) {
-      elm.classList.toggle('expanded');
-      if (originalStep) {
-        const targetStep = lessonData.steps.find(s => s.step == originalStep);
-        if (targetStep) {
-          alert(`📌 [เนื้อหาย่อยสไลด์ที่ ${originalStep}]:\n${targetStep.splitSentences.join('\n')}`);
-        }
-      }
-    }
-
-    // RENDER SVG CONNECTING LINES (TAPERED LINE + EXACT 11px TEXT + NON-OVERLAPPING ARROW HEAD)
-    function renderLines(lines, entityPositions) {
-      const svg = document.getElementById('svgLayer');
-      const defs = svg.querySelector('defs');
-      svg.innerHTML = '';
-      if (defs) svg.appendChild(defs);
-
-      if (!lines) return;
-
-      lines.forEach(line => {
-        const start = entityPositions[line.from];
-        const end = entityPositions[line.to];
-
-        if (start && end) {
-          // CALCULATE ANGLE AND OFFSET TO PREVENT ARROW OVERLAPPING ENTITY EMOJI
-          const dx = end.x - start.x;
-          const dy = end.y - start.y;
-          const angle = Math.atan2(dy, dx);
-          const offsetRadius = 24; // Stop 24px short of target center
-
-          const adjEndX = end.x - offsetRadius * Math.cos(angle);
-          const adjEndY = end.y - offsetRadius * Math.sin(angle);
-
-          // DRAW POLYGON / PATH FOR TAPERED LINE (WIDE AT START, POINTY AT END)
-          const strokeWidthStart = 4.5;
-          const strokeWidthEnd = 1.0;
-          
-          const perpAngle = angle + Math.PI / 2;
-          const p1x = start.x + (strokeWidthStart / 2) * Math.cos(perpAngle);
-          const p1y = start.y + (strokeWidthStart / 2) * Math.sin(perpAngle);
-          const p2x = start.x - (strokeWidthStart / 2) * Math.cos(perpAngle);
-          const p2y = start.y - (strokeWidthStart / 2) * Math.sin(perpAngle);
-
-          const p3x = adjEndX - (strokeWidthEnd / 2) * Math.cos(perpAngle);
-          const p3y = adjEndY - (strokeWidthEnd / 2) * Math.sin(perpAngle);
-          const p4x = adjEndX + (strokeWidthEnd / 2) * Math.cos(perpAngle);
-          const p4y = adjEndY + (strokeWidthEnd / 2) * Math.sin(perpAngle);
-
-          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-          const dStr = `M ${p1x} ${p1y} L ${p4x} ${p4y} L ${p3x} ${p3y} L ${p2x} ${p2y} Z`;
-          
-          path.setAttribute('d', dStr);
-          path.setAttribute('fill', '#2563eb');
-          path.setAttribute('opacity', '0.85');
-
-          if (line.type === 'animated-arrow' || line.type === 'flow') {
-            path.setAttribute('class', 'animated-line');
-          }
-
-          svg.appendChild(path);
-
-          // ADD ARROW HEAD MARKER AT ADJ END
-          const markerLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-          markerLine.setAttribute('x1', start.x);
-          markerLine.setAttribute('y1', start.y);
-          markerLine.setAttribute('x2', adjEndX);
-          markerLine.setAttribute('y2', adjEndY);
-          markerLine.setAttribute('stroke', 'transparent');
-          markerLine.setAttribute('marker-end', line.type === 'animated-arrow' ? 'url(#arrow-animated)' : 'url(#arrow)');
-          svg.appendChild(markerLine);
-
-          // LINE TEXT WITH EXACT 11px WHITE BACKGROUND BOX
-          if (line.label) {
-            const midX = (start.x + adjEndX) / 2;
-            const midY = (start.y + adjEndY) / 2;
-
-            const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-            group.setAttribute('class', 'line-text-group');
-
-            const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-            text.setAttribute('x', midX);
-            text.setAttribute('y', midY);
-            text.textContent = line.label;
-
-            svg.appendChild(group);
-            group.appendChild(text);
-
-            setTimeout(() => {
-              try {
-                const bbox = text.getBBox();
-                const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-                rect.setAttribute('x', bbox.x - 4);
-                rect.setAttribute('y', bbox.y - 2);
-                rect.setAttribute('width', bbox.width + 8);
-                rect.setAttribute('height', bbox.height + 4);
-                rect.setAttribute('class', 'line-text-bg');
-                group.insertBefore(rect, text);
-              } catch(e){}
-            }, 0);
-          }
-        }
-      });
-    }
-
-    function makeEntityDraggable(elmnt, container, entityId, entityPositions, lines) {
-      let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
-
-      elmnt.onmousedown = dragMouseDown;
-      elmnt.ontouchstart = dragTouchStart;
-
-      function dragMouseDown(e) {
-        if (e.target.tagName.toLowerCase() === 'span') return;
-        e.preventDefault();
-        pos3 = e.clientX;
-        pos4 = e.clientY;
-        document.onmouseup = closeDragElement;
-        document.onmousemove = elementDrag;
-      }
-
-      function dragTouchStart(e) {
-        if (e.touches.length === 1) {
-          pos3 = e.touches[0].clientX;
-          pos4 = e.touches[0].clientY;
-          document.ontouchend = closeDragElement;
-          document.ontouchmove = elementTouchDrag;
-        }
-      }
-
-      function elementDrag(e) {
-        e.preventDefault();
-        pos1 = pos3 - e.clientX;
-        pos2 = pos4 - e.clientY;
-        pos3 = e.clientX;
-        pos4 = e.clientY;
-        updatePosition(elmnt.offsetLeft - pos1, elmnt.offsetTop - pos2);
-      }
-
-      function elementTouchDrag(e) {
-        if (e.touches.length === 1) {
-          pos1 = pos3 - e.touches[0].clientX;
-          pos2 = pos4 - e.touches[0].clientY;
-          pos3 = e.touches[0].clientX;
-          pos4 = e.touches[0].clientY;
-          updatePosition(elmnt.offsetLeft - pos1, elmnt.offsetTop - pos2);
-        }
-      }
-
-      function updatePosition(newX, newY) {
-        const bounds = container.getBoundingClientRect();
-        const clampedX = Math.max(15, Math.min(bounds.width - 15, newX));
-        const clampedY = Math.max(15, Math.min(bounds.height - 15, newY));
-
-        elmnt.style.left = clampedX + "px";
-        elmnt.style.top = clampedY + "px";
-
-        if (entityPositions[entityId]) {
-          entityPositions[entityId].x = clampedX;
-          entityPositions[entityId].y = clampedY;
-          renderLines(lines, entityPositions);
-        }
-      }
-
-      function closeDragElement() {
-        document.onmouseup = null;
-        document.onmousemove = null;
-        document.ontouchend = null;
-        document.ontouchmove = null;
-      }
-    }
-
-    // POP-UP MODAL CONTROLS FOR VIEWING ALL CONTENT
-    function openAllContentModal() {
-      if (!lessonData || !lessonData.steps) {
-        alert('กรุณาโหลดสื่อการสอนก่อน');
-        return;
-      }
-      const body = document.getElementById('modalBodyContent');
-      body.innerHTML = '';
-
-      const baseSteps = lessonData.steps.filter(s => !s.isExtraSlide);
-
-      baseSteps.forEach((st, idx) => {
-        const colorClass = `chunk-color-${idx % 5}`;
-        const div = document.createElement('div');
-        div.className = `chunk-highlight-box ${colorClass}`;
-        div.innerHTML = `
-          <strong>📌 ชุดเนื้อหาย่อยที่ ${idx + 1} (${st.summary || 'สไลด์ ' + (idx + 1)})</strong>
-          <div style="margin-top:6px;">${st.splitSentences ? st.splitSentences.join('<br>') : ''}</div>
-        `;
-        body.appendChild(div);
-      });
-
-      document.getElementById('contentModal').style.display = 'flex';
-    }
-
-    function closeAllContentModal() {
-      document.getElementById('contentModal').style.display = 'none';
-    }
-
-    // COPY QUIZ GENERATOR PROMPT (CHINESE VERTICAL DRAMA TUTOR THEME)
-    function copyQuizPrompt(mode) {
-      if (!lessonData || !lessonData.steps) {
-        alert('กรุณาโหลดสื่อการสอนก่อน');
-        return;
-      }
-
-      let targetContent = "";
-      let countText = "5 ข้อ";
-      let modeTitle = "เนื้อหาย่อยเฉพาะสไลด์ปัจจุบัน";
-
-      if (mode === 'full') {
-        const baseSteps = lessonData.steps.filter(s => !s.isExtraSlide);
-        targetContent = baseSteps.map((s, i) => `[ชุดที่ ${i+1}]: ${s.splitSentences.join(' ')}`).join('\n');
-        countText = "10 ข้อ";
-        modeTitle = "เนื้อหาครอบคลุมบทเรียนทั้งหมด";
-      } else {
-        const curStep = lessonData.steps[currentStepIndex];
-        targetContent = curStep.splitSentences ? curStep.splitSentences.join(' ') : 'ไม่มีเนื้อหา';
-        modeTitle = `เนื้อหาย่อยสไลด์ที่ ${currentStepIndex + 1}`;
-      }
-
-      const quizPrompt = `คุณคือ "สุดยอดติวเตอร์อันดับ 1" และ "นักเขียนบทซีรีส์ละครจีนแนวตั้ง (Short Drama)" ที่เชี่ยวชาญการดึงอารมณ์และสร้างความตื่นเต้น
-
-[ภารกิจ]
-จงนำ [เนื้อหาการเรียนรู้] ด้านล่างนี้ ไปสร้างเป็นแบบทดสอบติวเตอร์เชิงละครจีนแนวตั้ง จำนวนอย่างน้อย ${countText} โดยโจทย์ทุกข้อต้องร้อยเรียงเป็น "เนื้อเรื่องละครต่อเนื่องเรื่องเดียวกัน" ตั้งแต่ข้อแรกจนถึงข้อสุดท้าย (ข้อสุดท้ายคือบทสรุปตอนจบ)
-
-[กฎเหล็กการสร้างโจทย์ STRICT RULES]
-1. สมมติตัวเองเป็น ติวเตอร์ + คนเขียนบทละครจีนแนวตั้ง ผูกเรื่องราวขับเคี่ยว แก้แค้น หรือแข่งขันทางธุรกิจ/การเรียน
-2. สอดแทรกคำถามวัดความรู้จากเนื้อหาการเรียนรู้ เข้าไปในสถานการณ์ของตัวละครอย่างแนบเนียน
-3. [ตำแหน่งเฉลย]: ให้วางเฉลยและคำอธิบายไว้ "ใต้โจทย์แต่ละข้อทันที" (ห้ามไปกองรวมท้ายสุด)
-4. [การเฉลยแบบปูเรื่อง]: คำอธิบายเฉลยต้องทำหน้าที่ปูเนื้อเรื่องดราม่าส่งต่อไปยังโจทย์ข้อถัดไป
-5. [การกระจายตัวเลือก]: ห้ามให้คำตอบถูกต้องแช่อยู่ที่ตัวเลือกเดียว (ต้องกระจาย ก, ข, ค, ง ให้เฉลี่ยเท่าๆ กัน)
-6. [ข้อบังคับรูปแบบการส่งกลับ]: ส่งกลับใน Markdown Code Block (\`\`\`markdown ... \`\`\`) เพื่อให้กด Copy ได้ง่าย ไม่หลุดขอบขวา
-7. [คำแนะนำผู้ใช้]: สรุปหมายเหตุท้ายสุดว่า "💡 ผู้ใช้งานสามารถปรับเปลี่ยนจำนวนข้อ หรือเปลี่ยนธีมละคร (เช่น แฟนตาซี, สืบสวน) ได้ตามต้องการ"
-
-[เนื้อหาการเรียนรู้สำหรับสร้างโจทย์ (${modeTitle})]:
-${targetContent}`;
-
-      navigator.clipboard.writeText(quizPrompt).then(() => {
-        alert(`คัดลอก พรอมต์สร้างโจทย์ติวเตอร์ละครจีน (${countText}) เรียบร้อย!`);
-      });
-    }
-
-    function copyContentText(mode) {
-      if (!lessonData || !lessonData.steps) return;
-      let text = "";
-      if (mode === 'full') {
-        const baseSteps = lessonData.steps.filter(s => !s.isExtraSlide);
-        text = baseSteps.map((s, i) => `[ชุดที่ ${i+1}]: ${s.splitSentences.join(' ')}`).join('\n');
-      } else {
-        const curStep = lessonData.steps[currentStepIndex];
-        text = curStep.splitSentences ? curStep.splitSentences.join('\n') : '';
-      }
-      navigator.clipboard.writeText(text).then(() => {
-        alert('คัดลอกข้อความเนื้อหาเรียบร้อย!');
-      });
-    }
-
-    function saveSingleSlideImage() {
-      const area = document.getElementById('slideArea');
-      html2canvas(area, { scale: 2 }).then(canvas => {
-        const link = document.createElement('a');
-        link.download = `mindmap-slide-${currentStepIndex + 1}.png`;
-        link.href = canvas.toDataURL();
-        link.click();
-      });
-    }
-
-    function speakCurrentStep() {
-      stopSpeech();
-      if (!lessonData || !lessonData.steps[currentStepIndex]) return;
-
-      const step = lessonData.steps[currentStepIndex];
-      const sentences = step.splitSentences || [];
-      const textToSpeak = `${sentences.join(' ')}`;
-      
-      executeSpeech(textToSpeak);
-    }
-
-    function speakSummaryOnly() {
-      stopSpeech();
-      if (!lessonData || !lessonData.steps[currentStepIndex]) return;
-
-      const step = lessonData.steps[currentStepIndex];
-      const textToSpeak = step.summary || 'ไม่มีข้อความสรุป';
-      executeSpeech(textToSpeak);
-    }
-
-    function executeSpeech(text) {
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'th-TH';
-      utterance.rate = parseFloat(document.getElementById('rateBar').value);
-      utterance.pitch = parseFloat(document.getElementById('pitchBar').value);
-      utterance.volume = parseFloat(document.getElementById('volBar').value);
-      synth.speak(utterance);
-    }
-
-    function stopSpeech() {
-      if (synth.speaking) synth.cancel();
-    }
-
-    function updateAudioSettings() {
-      document.getElementById('rateVal').innerText = `${document.getElementById('rateBar').value}x`;
-      document.getElementById('pitchVal').innerText = `${document.getElementById('pitchBar').value}x`;
-      document.getElementById('volVal').innerText = `${Math.round(document.getElementById('volBar').value * 100)}%`;
-    }
-
-    function nextStep() {
-      if (!lessonData) return;
-      if (currentStepIndex < lessonData.steps.length - 1) {
-        currentStepIndex++;
-        showStep(currentStepIndex);
-      }
-    }
-
-    function prevStep() {
-      if (!lessonData) return;
-      if (currentStepIndex > 0) {
-        currentStepIndex--;
-        showStep(currentStepIndex);
-      }
-    }
-
-    function resetStage() {
-      document.getElementById('activeStepText').innerText = 'กรุณากรอกรหัส JSON แล้วกดสร้างสื่อการสอน';
-      document.getElementById('entityLayer').innerHTML = '';
-      document.getElementById('stepSummary').innerText = '📝 สรุปประจำสไลด์: -';
-      document.getElementById('stepCounter').innerText = 'สเต็ป: 0 / 0';
-      document.getElementById('metaphorBox').style.display = 'none';
-      stopSpeech();
-    }
-
-    updateChunkPromptText();
-    updateSystemPromptText();
-  </script>
+    save(buildPDF(pages),'pages.pdf');
+  }catch(e){toast('สร้าง PDF ไม่สำเร็จ ภาพอาจใหญ่เกินไป ลองลดสัดส่วนส่งออก')}
+  pdfBusy=false;
+}
+document.querySelectorAll('.dopdf').forEach(b=>b.onclick=exportPDF);
+const SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+$('#dl').onclick=()=>save(new Blob([SRC],{type:'text/html'}),'vertical-stack-masker.html');
+
+setBrush(100);btns();
+</script>
 </body>
 </html>

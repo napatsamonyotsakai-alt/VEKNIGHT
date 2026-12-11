@@ -20,7 +20,8 @@ button.on{background:var(--a);color:#111;border-color:var(--a);font-weight:600}
 button.pri{background:#2f7df6;border-color:#2f7df6;color:#fff}
 button.big{font-size:16px;font-weight:600;padding:10px 18px;min-height:46px}
 button.danger{background:#e5484d;border-color:#e5484d;color:#fff}
-button:disabled{opacity:.4;cursor:default}
+button.zone{border-color:#ff4d4f;color:#ffb3b4}
+button:disabled,select:disabled{opacity:.4;cursor:default}
 input[type=color]{width:38px;height:36px;padding:2px;border:1px solid var(--b);border-radius:8px;background:var(--p2)}
 input[type=number]{width:86px}
 input[type=range]{accent-color:var(--a)}
@@ -47,6 +48,11 @@ canvas{display:block;box-shadow:0 4px 24px #0009;background:#fff}
 .cut-ep.r{right:0;border-top-right-radius:4px;border-bottom-right-radius:4px}
 .cut-mid{position:absolute;left:50%;transform:translate(-50%,-50%);padding:2px 9px;min-height:24px;border-radius:12px;background:#00e5ff;color:#000;border:2px solid #000;font-size:11px;font-weight:600;box-shadow:0 2px 6px #0008;pointer-events:auto;cursor:ns-resize;touch-action:none;white-space:nowrap}
 .cut-del{position:absolute;left:50%;transform:translate(22px,-50%);width:22px;height:22px;border-radius:50%;background:#ff4d4f;color:#fff;border:2px solid #000;font-size:11px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;min-height:0;pointer-events:auto;cursor:pointer;box-shadow:0 2px 6px #0008}
+.zone-rect{fill:rgba(255,77,79,.22)}
+.zone-line{stroke:#ff4d4f;stroke-width:2;stroke-dasharray:8 4;filter:drop-shadow(0 0 2px #000)}
+.zone-mid{position:absolute;left:50%;transform:translate(-50%,-50%);padding:2px 10px;min-height:24px;border-radius:12px;background:#ff4d4f;color:#fff;border:2px solid #000;font-size:11px;font-weight:600;box-shadow:0 2px 6px #0008;pointer-events:auto;cursor:ns-resize;touch-action:none;white-space:nowrap}
+.zone-del{position:absolute;left:calc(50% + 60px);transform:translate(0,-50%);width:24px;height:24px;border-radius:50%;background:#fff;color:#c00;border:2px solid #000;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;min-height:0;pointer-events:auto;cursor:pointer;box-shadow:0 2px 6px #0008}
+.zone-lbl{position:absolute;left:8px;transform:translateY(-50%);background:#000b;color:#fff;font-size:11px;padding:1px 8px;border-radius:8px;pointer-events:none;white-space:nowrap}
 .pbadge{position:absolute;background:rgba(255,255,255,.92);color:#000;border:1px solid #000;font-family:Prompt,sans-serif;font-weight:600;line-height:1;pointer-events:auto;cursor:move;touch-action:none;user-select:none;white-space:nowrap;box-shadow:0 2px 6px #0005}
 .pbadge-rz{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;border-radius:50%;background:var(--a);border:2px solid #000;cursor:nwse-resize;touch-action:none;box-shadow:0 1px 4px #0008}
 #cutdl{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin-top:6px}
@@ -90,6 +96,7 @@ canvas{display:block;box-shadow:0 4px 24px #0009;background:#fff}
   <input type="color" id="col" value="#000000" title="สีที่ใช้บัง">
   <button id="cb">⬛</button><button id="cw">⬜</button>
   <button id="addcut" title="เพิ่มเส้นตัดแนวนอนกลางจอ">✂ เส้นตัด</button>
+  <button id="addzone" class="zone" title="เพิ่มเส้นคู่ลบพื้นที่ที่กลางจอ: ส่วนระหว่างเส้นคู่จะไม่ถูกส่งออก และส่วนบน/ล่างจะถูกต่อติดกัน">▤ เส้นคู่ลบพื้นที่</button>
   <span class="sp"></span>
   <button id="un" title="Ctrl+Z">↶</button><button id="re" title="Ctrl+Shift+Z">↷</button>
   <span class="sp"></span>
@@ -125,6 +132,11 @@ canvas{display:block;box-shadow:0 4px 24px #0009;background:#fff}
     <button id="clcut">ล้างเส้นตัด</button>
   </div>
   <div id="cutinfo" style="font-size:12px;color:var(--m);margin-top:4px"></div>
+  <div class="row" style="margin-top:6px">
+    <button class="addzone-btn zone">▤ เส้นคู่ลบพื้นที่</button>
+    <button id="clzone">ล้างเส้นคู่ลบ</button>
+  </div>
+  <div id="zoneinfo" style="font-size:12px;color:var(--m);margin-top:4px"></div>
   <div id="cutdl"></div>
   <div class="row" style="margin-top:6px">
     <button id="sort">เรียงตามชื่อไฟล์</button>
@@ -138,11 +150,12 @@ canvas{display:block;box-shadow:0 4px 24px #0009;background:#fff}
   <div class="row" style="margin-bottom:6px">
     <label>แบ่งเลขหน้า</label>
     <select id="pmode"><option value="file">แบ่งตามไฟล์</option><option value="cut">แบ่งตามเส้นกำหนด</option></select>
+    <button id="plock" title="ล็อกการตั้งค่าแบ่งเลขหน้า (ไม่ให้เปลี่ยนอัตโนมัติ)">🔓</button>
   </div>
   <div class="row"><label>เริ่มเลขหน้าที่</label><button id="pshift-m" title="เลื่อนเลขหน้าลง 1">−1</button><input type="number" id="pst" value="1" style="width:70px"><button id="pshift-p" title="เลื่อนเลขหน้าขึ้น 1">+1</button><label><input type="checkbox" id="pstamp" checked> แสดงเลขบนหน้าจอ/PDF</label><label><input type="checkbox" id="pstamp-img" checked> ติดเลขลงในรูปที่บันทึก</label></div>
   <div class="row" style="margin-top:6px"><select id="ppos"><option value="tl">มุมบนซ้าย</option><option value="tr" selected>มุมบนขวา</option><option value="bl">มุมล่างซ้าย</option><option value="br">มุมล่างขวา</option></select><label>ขนาดเลข</label><input type="number" id="psz" value="3" min="0.5" max="25" step="0.1" style="width:68px"><label>%</label><input type="range" id="psz-r" min="0.5" max="25" step="0.1" value="3"></div>
   <div class="row" style="margin-top:6px"><button class="pri dopdf">⬇ บันทึกเป็น PDF</button><button id="pcl">รีเซ็ตเลขอัตโนมัติ</button><button id="ppos-rst" title="คืนตำแหน่งป้ายเลขหน้ากลับสู่มุมที่เลือก">รีเซ็ตตำแหน่งเลข</button><button id="psz-rst" title="คืนขนาดป้ายเลขหน้าทั้งหมดกลับเป็นค่าหลัก">รีเซ็ตขนาดเลข</button></div>
-  <div class="row" style="margin-top:4px"><label>ลากจุดซ้าย/ขวาของเส้นตัดเพื่อปรับเอียง หรือลากปุ่ม ↕ ตรงกลางเพื่อเลื่อนทั้งเส้น · ลากป้ายเลขหน้าเพื่อย้ายตำแหน่ง และลากจุดสีส้มมุมขวาล่างเพื่อย่อขยายเฉพาะหน้านั้น</label></div>
+  <div class="row" style="margin-top:4px"><label>ลากจุดซ้าย/ขวาของเส้นตัดเพื่อปรับเอียง หรือลากปุ่ม ↕ ตรงกลางเพื่อเลื่อนทั้งเส้น · เส้นคู่ลบพื้นที่ลากได้เฉพาะปุ่ม ↕ ตรงกลางของแต่ละเส้น · ลากป้ายเลขหน้าเพื่อย้ายตำแหน่ง และลากจุดสีส้มมุมขวาล่างเพื่อย่อขยายเฉพาะหน้านั้น</label></div>
 
   <h3>รูปทั้งหมด (บนสุด → ล่างสุด) · ☀ = ปรับแสงรายรูป</h3>
   <div id="list"></div>
@@ -156,7 +169,7 @@ canvas{display:block;box-shadow:0 4px 24px #0009;background:#fff}
 <script>
 const $=s=>document.querySelector(s);
 let imgs=[],uid=0,tool='view',brush=100,color='#000000',zoom=1,fit='w',draft=null,hist=[],redo=[],raf=0,rt=0,W=0,H=0,K=1,lay=[];
-let cuts=[],pageMode='file',segPn={},stampPos={},stampSize={};
+let cuts=[],zones=[],pageMode='file',pLock=false,segPn={},stampPos={},stampSize={};
 const cv=$('#cv'),ctx=cv.getContext('2d'),base=document.createElement('canvas'),bctx=base.getContext('2d'),
   wrap=$('#wrap'),stage=$('#stage'),cur=$('#cur'),ov=$('#ov');
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -170,26 +183,89 @@ function layout(){
   W=ow>0?ow:auto;const gap=Math.max(0,Math.round(+$('#gap').value||0));let y=0;
   lay=imgs.map(i=>{const sc=W/i.nw,h=Math.max(1,Math.round(i.nh*sc)),r={i,y,h,sc};y+=h+gap;return r});
   H=imgs.length?y-gap:0;
-  if(!imgs.length){cuts=[];segPn={};stampPos={};stampSize={}}
-  else cuts.forEach(c=>{c.yL=clamp(c.yL,0,H);c.yR=clamp(c.yR,0,H)});
+  if(!imgs.length){cuts=[];zones=[];segPn={};stampPos={};stampSize={}}
+  else{
+    cuts.forEach(c=>{c.yL=clamp(c.yL,0,H);c.yR=clamp(c.yR,0,H)});
+    zones.forEach(z=>{z.y1=clamp(z.y1,0,H);z.y2=clamp(z.y2,0,H)});
+  }
 }
 function refresh(){layout();renderList();applyZoom();info();syncOverlay()}
+
+/* ---------- remove-zones (เส้นคู่ลบพื้นที่) ---------- */
+function mergedZones(){
+  const z=zones.map(q=>[Math.min(q.y1,q.y2),Math.max(q.y1,q.y2)]).filter(q=>q[1]-q[0]>0.01).sort((a,b)=>a[0]-b[0]);
+  const m=[];
+  for(const q of z){const l=m[m.length-1];if(l&&q[0]<=l[1])l[1]=Math.max(l[1],q[1]);else m.push([q[0],q[1]])}
+  return m;
+}
+function keptIntervals(y0,y1){
+  const out=[];let p=y0;
+  for(const[a,b]of mergedZones()){
+    if(b<=p)continue;
+    if(a>=y1)break;
+    if(a>p)out.push([p,Math.min(a,y1)]);
+    p=Math.max(p,b);
+    if(p>=y1)break;
+  }
+  if(p<y1)out.push([p,y1]);
+  return out;
+}
+const keptLen=(y0,y1)=>keptIntervals(y0,y1).reduce((s,q)=>s+q[1]-q[0],0);
+/* c covers layout y0..y1 at scale s. Returns c (no zones inside), a new canvas with zones cut out, or 0 if nothing is left */
+function compactCanvas(c,s,y0,y1){
+  const iv=keptIntervals(y0,y1);
+  if(iv.length===1&&iv[0][0]<=y0+1e-6&&iv[0][1]>=y1-1e-6)return c;
+  const sl=[];let tot=0;
+  for(const[a,b]of iv){
+    const sy=clamp(Math.round((a-y0)*s),0,c.height),ey=clamp(Math.round((b-y0)*s),0,c.height);
+    if(ey>sy){sl.push([sy,ey-sy,tot]);tot+=ey-sy}
+  }
+  if(!tot)return 0;
+  const o=document.createElement('canvas');o.width=c.width;o.height=tot;
+  const x=o.getContext('2d');if(!x)return null;
+  x.fillStyle='#fff';x.fillRect(0,0,o.width,tot);
+  for(const[sy,sh,dy]of sl)x.drawImage(c,0,sy,c.width,sh,0,dy,c.width,sh);
+  return o;
+}
+function addZoneCenter(){
+  if(!W||!H){toast('ยังไม่มีรูป');return}
+  const sr=stage.getBoundingClientRect(),cr=cv.getBoundingClientRect();
+  const c=clamp((sr.top+sr.height/2-cr.top)/cr.height*H,0,H);
+  const half=Math.max(10,sr.height/zoom*.1);
+  zones.push({id:++uid,y1:clamp(c-half,0,H),y2:clamp(c+half,0,H)});
+  syncOverlay();info();
+}
+function updateZoneDom(z){
+  const a=Math.min(z.y1,z.y2),b=Math.max(z.y1,z.y2),mid=(z.y1+z.y2)/2*zoom;
+  const sel=s=>ov.querySelector(`${s}[data-zid="${z.id}"]`);
+  const r=sel('.zone-rect');if(r){r.setAttribute('y',a*zoom);r.setAttribute('height',(b-a)*zoom)}
+  ov.querySelectorAll(`.zone-line[data-zid="${z.id}"]`).forEach(l=>{const v=(l.dataset.w==='1'?z.y1:z.y2)*zoom;l.setAttribute('y1',v);l.setAttribute('y2',v)});
+  const m1=sel('.zone-mid[data-role="Z1"]'),m2=sel('.zone-mid[data-role="Z2"]'),lb=sel('.zone-lbl'),dl=sel('.zone-del');
+  if(m1)m1.style.top=(z.y1*zoom)+'px';
+  if(m2)m2.style.top=(z.y2*zoom)+'px';
+  if(lb)lb.style.top=mid+'px';
+  if(dl)dl.style.top=mid+'px';
+}
 function info(){
   const el=$('#info');if(!W){el.textContent='';return}
-  const s=+$('#es').value,w=Math.round(W*s),h=Math.round(H*s);
+  const s=+$('#es').value,w=Math.round(W*s),h=Math.round(H*s),hc=Math.round(keptLen(0,H)*s);
   const big=w>16384||h>16384||w*h>268e6;
   el.className=big?'warn':'';
-  el.textContent=`ผลลัพธ์ ${w}×${h}px (${imgs.length} รูป)`+(big?' — ใหญ่เกินที่เบราว์เซอร์รองรับ ลดสัดส่วนส่งออกหรือความกว้าง':'');
+  el.textContent=`ผลลัพธ์ ${w}×${hc}px (${imgs.length} รูป)`+(hc!==h?' · หลังตัดเส้นคู่ลบพื้นที่':'')+(big?' — ใหญ่เกินที่เบราว์เซอร์รองรับ ลดสัดส่วนส่งออกหรือความกว้าง':'');
 }
 
 /* ---------- cut lines & segments ---------- */
-function setPageMode(m){pageMode=m;$('#pmode').value=m}
+function setPageMode(m){
+  if(pLock)return false;
+  pageMode=m;$('#pmode').value=m;return true;
+}
 function addCutCenter(){
   if(!W||!H){toast('ยังไม่มีรูป');return}
   const sr=stage.getBoundingClientRect(),cr=cv.getBoundingClientRect();
   const y=clamp((sr.top+sr.height/2-cr.top)/cr.height*H,0,H);
   cuts.push({id:++uid,yL:y,yR:y});
   setPageMode('cut');
+  if(pLock&&pageMode!=='cut')toast('โหมดแบ่งเลขหน้าถูกล็อกอยู่ จึงไม่เปลี่ยนให้');
   syncOverlay();
   if(typeof renderList==='function')renderList();
 }
@@ -243,6 +319,8 @@ function syncOverlay(){
     const segs=W&&H?getSegments():[];
     ci.textContent=W?`เส้นตัด ${cuts.length} เส้น · แบ่งได้ ${segs.length} ส่วน`:'';
   }
+  const zi=$('#zoneinfo');
+  if(zi)zi.textContent=(W&&zones.length)?`เส้นคู่ลบพื้นที่ ${zones.length} คู่ · ตัดออก ${Math.round(H-keptLen(0,H))}px`:'';
   if(!ov){
     if(typeof renderCutDownloads==='function')renderCutDownloads();
     return;
@@ -256,11 +334,25 @@ function syncOverlay(){
   ov.style.width=cw+'px';ov.style.height=ch+'px';
   const sorted=[...cuts].sort((a,b)=>(a.yL+a.yR)/2-(b.yL+b.yR)/2);
   let html=`<svg class="cut-svg" viewBox="0 0 ${cw} ${ch}">`;
+  zones.forEach(z=>{
+    const a=Math.min(z.y1,z.y2),b=Math.max(z.y1,z.y2);
+    html+=`<rect class="zone-rect" data-zid="${z.id}" x="0" y="${a*zoom}" width="${cw}" height="${(b-a)*zoom}"/>`
+      +`<line class="zone-line" data-zid="${z.id}" data-w="1" x1="0" y1="${z.y1*zoom}" x2="${cw}" y2="${z.y1*zoom}"/>`
+      +`<line class="zone-line" data-zid="${z.id}" data-w="2" x1="0" y1="${z.y2*zoom}" x2="${cw}" y2="${z.y2*zoom}"/>`;
+  });
   sorted.forEach(c=>{
     html+=`<line class="cut-line" data-cid="${c.id}" x1="0" y1="${c.yL*zoom}" x2="${cw}" y2="${c.yR*zoom}"/>`;
   });
   html+='</svg>';
   ov.innerHTML=html;
+  zones.forEach(z=>{
+    const mid=(z.y1+z.y2)/2*zoom;
+    const m1=document.createElement('div');m1.className='zone-mid';m1.style.top=(z.y1*zoom)+'px';m1.dataset.zid=z.id;m1.dataset.role='Z1';m1.textContent='↕';m1.title='ลากเลื่อนเส้นนี้ขึ้นลง';
+    const m2=document.createElement('div');m2.className='zone-mid';m2.style.top=(z.y2*zoom)+'px';m2.dataset.zid=z.id;m2.dataset.role='Z2';m2.textContent='↕';m2.title='ลากเลื่อนเส้นนี้ขึ้นลง';
+    const lb=document.createElement('div');lb.className='zone-lbl';lb.style.top=mid+'px';lb.dataset.zid=z.id;lb.textContent='พื้นที่ที่ถูกลบ (ไม่ส่งออก)';
+    const dl=document.createElement('button');dl.className='zone-del';dl.style.top=mid+'px';dl.dataset.zid=z.id;dl.dataset.role='ZD';dl.textContent='✕';dl.title='ลบเส้นคู่นี้';
+    ov.append(m1,m2,lb,dl);
+  });
   sorted.forEach(c=>{
     const midY=(c.yL+c.yR)/2*zoom;
     const eL=document.createElement('div');eL.className='cut-ep l';eL.style.top=(c.yL*zoom)+'px';eL.dataset.cid=c.id;eL.dataset.role='L';eL.title='ลากปรับขอบซ้าย';
@@ -427,10 +519,25 @@ function undo(){const h=hist.pop();if(!h)return;h.ent.forEach(([i,o])=>{const k=
 function redoF(){const h=redo.pop();if(!h)return;h.ent.forEach(([i,o])=>{if(!i.ops.includes(o))i.ops.push(o)});hist.push(h);redrawBase();renderList();btns()}
 function btns(){$('#un').disabled=!hist.length;$('#re').disabled=!redo.length}
 
-/* ---------- overlay drag: cut lines & page number badges ---------- */
+/* ---------- overlay drag: cut lines, remove-zone lines & page number badges ---------- */
 let ovDrag=null;
 ov.addEventListener('pointerdown',e=>{
   const t=e.target;
+  if(t.dataset.role==='ZD'){
+    e.stopPropagation();e.preventDefault();
+    const id=+t.dataset.zid;
+    zones=zones.filter(z=>z.id!==id);
+    syncOverlay();info();
+    return;
+  }
+  if(t.dataset.zid&&(t.dataset.role==='Z1'||t.dataset.role==='Z2')){
+    e.stopPropagation();e.preventDefault();
+    const z=zones.find(x=>x.id===+t.dataset.zid);if(!z)return;
+    const key=t.dataset.role==='Z1'?'y1':'y2';
+    try{t.setPointerCapture(e.pointerId)}catch(_){}
+    ovDrag={kind:'zone',pid:e.pointerId,z,key,startY:e.clientY,v0:z[key]};
+    return;
+  }
   if(t.dataset.role==='D'){
     e.stopPropagation();e.preventDefault();
     const id=+t.dataset.cid;
@@ -462,7 +569,11 @@ ov.addEventListener('pointerdown',e=>{
 });
 addEventListener('pointermove',e=>{
   if(!ovDrag||e.pointerId!==ovDrag.pid)return;
-  if(ovDrag.kind==='cut'){
+  if(ovDrag.kind==='zone'){
+    const z=ovDrag.z;
+    z[ovDrag.key]=clamp(ovDrag.v0+(e.clientY-ovDrag.startY)/zoom,0,H);
+    updateZoneDom(z);
+  }else if(ovDrag.kind==='cut'){
     const c=ovDrag.c,dy=(e.clientY-ovDrag.startY)/zoom;
     if(ovDrag.role==='L')c.yL=clamp(ovDrag.yL0+dy,0,H);
     else if(ovDrag.role==='R')c.yR=clamp(ovDrag.yR0+dy,0,H);
@@ -509,6 +620,7 @@ function endOvDrag(e){
   const kind=ovDrag.kind;
   ovDrag=null;
   syncOverlay();
+  if(kind==='zone')info();
   if(kind==='cut'&&typeof renderList==='function')renderList();
 }
 addEventListener('pointerup',endOvDrag);
@@ -570,8 +682,16 @@ $('#cw').onclick=()=>{color='#ffffff';$('#col').value=color};
 $('#un').onclick=undo;$('#re').onclick=redoF;
 $('#ow').onchange=$('#gap').onchange=refresh;$('#es').onchange=info;
 document.querySelectorAll('#addcut,.addcut-btn').forEach(b=>b.onclick=addCutCenter);
+document.querySelectorAll('#addzone,.addzone-btn').forEach(b=>b.onclick=addZoneCenter);
 $('#clcut').onclick=()=>{cuts=[];setPageMode('file');syncOverlay();if(typeof renderList==='function')renderList()};
-$('#pmode').onchange=e=>{pageMode=e.target.value;syncOverlay();if(typeof renderList==='function')renderList()};
+$('#clzone').onclick=()=>{zones=[];syncOverlay();info()};
+$('#pmode').onchange=e=>{if(pLock){e.target.value=pageMode;return}pageMode=e.target.value;syncOverlay();if(typeof renderList==='function')renderList()};
+function setLock(v){
+  pLock=v;
+  const b=$('#plock');b.textContent=v?'🔒':'🔓';b.classList.toggle('on',v);
+  $('#pmode').disabled=v;
+}
+$('#plock').onclick=()=>{setLock(!pLock);toast(pLock?'ล็อกโหมดแบ่งเลขหน้าแล้ว จะไม่ถูกเปลี่ยนอัตโนมัติ':'ปลดล็อกโหมดแบ่งเลขหน้าแล้ว')};
 $('#pstamp').addEventListener('change',syncOverlay);
 $('#ppos').addEventListener('change',syncOverlay);
 $('#psz').addEventListener('input',e=>{if($('#psz-r')&&e.target.value!=='')$('#psz-r').value=e.target.value;syncOverlay()});
@@ -687,19 +807,23 @@ function save(blob,name){
   toast('สร้างไฟล์แล้ว ถ้าไม่โหลดเอง ให้กดลิงก์สีน้ำเงินในแผงด้านข้าง');
 }
 const stampImg=()=>$('#pstamp-img').checked;
+/* returns canvas, 0 (everything removed by remove-zones) or null (failed) */
 function segCanvas(k,seg,s,stamp){
   const w=Math.max(1,Math.round(W*s)),h=Math.max(1,Math.round(seg.h*s));
   const c=document.createElement('canvas');c.width=w;c.height=h;
   const x=c.getContext('2d');if(!x)return null;
   x.imageSmoothingQuality='high';renderSegment(x,s,seg);
-  if(stamp)drawStampOnCanvas(x,'c'+k,w,h,segPageText(k));
-  return c;
+  const c2=compactCanvas(c,s,seg.minY,seg.maxY);
+  if(!c2)return c2;
+  if(stamp){const x2=c2.getContext('2d');if(x2)drawStampOnCanvas(x2,'c'+k,c2.width,c2.height,segPageText(k))}
+  return c2;
 }
 async function saveSeg(k,btn){
   const seg=getSegments()[k];if(!seg)return;
   btn.classList.add('busy');await new Promise(r=>setTimeout(r,20));
   const s=+$('#es').value,jpg=$('#ef').value==='jpg';
   const c=segCanvas(k,seg,s,stampImg());
+  if(c===0){btn.classList.remove('busy');toast('ส่วนนี้ถูกเส้นคู่ลบพื้นที่ลบหมดแล้ว');return}
   if(!c){btn.classList.remove('busy');toast('ภาพใหญ่เกินไป ลองลดสัดส่วนส่งออก');return}
   c.toBlob(b=>{btn.classList.remove('busy');
     b?save(b,'part-'+(k+1)+'.'+(jpg?'jpg':'png')):toast('สร้างไฟล์ไม่สำเร็จ ลองลดสัดส่วนส่งออก')},
@@ -727,7 +851,10 @@ $('#ex').onclick=()=>{
   const x=c.getContext('2d');if(!x){toast('ภาพใหญ่เกินไป ลองลดสัดส่วนส่งออก');return}
   x.imageSmoothingQuality='high';render(x,s);
   if(stampImg())stampWhole(x,s);
-  c.toBlob(b=>b?save(b,'stack.'+(jpg?'jpg':'png')):toast('สร้างไฟล์ไม่สำเร็จ ภาพใหญ่เกินไป ลองลดสัดส่วนส่งออก'),jpg?'image/jpeg':'image/png',.92);
+  const out=compactCanvas(c,s,0,H);
+  if(out===0){toast('พื้นที่ทั้งหมดถูกเส้นคู่ลบพื้นที่ลบหมดแล้ว');return}
+  if(!out){toast('ภาพใหญ่เกินไป ลองลดสัดส่วนส่งออก');return}
+  out.toBlob(b=>b?save(b,'stack.'+(jpg?'jpg':'png')):toast('สร้างไฟล์ไม่สำเร็จ ภาพใหญ่เกินไป ลองลดสัดส่วนส่งออก'),jpg?'image/jpeg':'image/png',.92);
 };
 /* ---------- PDF (1 image = 1 page, no library) ---------- */
 function pnOf(k){const im=imgs[k];if(im&&im.pn!=null)return String(im.pn);const st=parseInt($('#pst').value);return String((isNaN(st)?1:st)+k)}
@@ -740,6 +867,19 @@ function pageCanvas(im,k,s){
   x.save();x.scale(s,s);im.ops.forEach(o=>drawOp(x,o));x.restore();
   if($('#pstamp').checked)drawStampOnCanvas(x,'f'+k,w,h,pnOf(k));
   return c;
+}
+/* one page per file; if a remove-zone touches this file, render it through the layout so the zone is cut out */
+function filePage(k,s){
+  const l=lay[k];if(!l)return null;
+  if(keptLen(l.y,l.y+l.h)>=l.h-0.01)return pageCanvas(imgs[k],k,s);
+  const w=Math.max(1,Math.round(W*s)),h=Math.max(1,Math.round(l.h*s)),c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d');if(!x)return null;
+  x.imageSmoothingQuality='high';
+  renderSegment(x,s,{top:{yL:l.y,yR:l.y},bot:{yL:l.y+l.h,yR:l.y+l.h},minY:l.y,maxY:l.y+l.h,h:l.h});
+  const c2=compactCanvas(c,s,l.y,l.y+l.h);
+  if(!c2)return c2;
+  if($('#pstamp').checked){const x2=c2.getContext('2d');if(x2)drawStampOnCanvas(x2,'f'+k,c2.width,c2.height,pnOf(k))}
+  return c2;
 }
 function buildPDF(pages){
   const enc=new TextEncoder(),parts=[],offs=[];let len=0;
@@ -768,18 +908,21 @@ async function exportPDF(){
   const s=+$('#es').value,pages=[];
   const jobs=(pageMode==='cut'&&cuts.length)
     ?getSegments().map((seg,k)=>()=>segCanvas(k,seg,s,$('#pstamp').checked))
-    :imgs.map((_,k)=>()=>pageCanvas(imgs[k],k,s));
+    :imgs.map((_,k)=>()=>filePage(k,s));
   try{
     for(let k=0;k<jobs.length;k++){
       toast(`กำลังสร้าง PDF… หน้า ${k+1}/${jobs.length}`);
       await new Promise(r=>setTimeout(r,20));
-      const c=jobs[k]();if(!c)throw 0;
+      const c=jobs[k]();
+      if(c===0)continue;
+      if(!c)throw 0;
       const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(!b)throw 0;
       const f=Math.min(.75,14400/Math.max(c.width,c.height));
       pages.push({w:c.width,h:c.height,pw:+(c.width*f).toFixed(2),ph:+(c.height*f).toFixed(2),jpg:new Uint8Array(await b.arrayBuffer())});
     }
+    if(!pages.length)throw 0;
     save(buildPDF(pages),'pages.pdf');
-  }catch(e){toast('สร้าง PDF ไม่สำเร็จ ภาพอาจใหญ่เกินไป ลองลดสัดส่วนส่งออก')}
+  }catch(e){toast('สร้าง PDF ไม่สำเร็จ ภาพอาจใหญ่เกินไปหรือถูกลบพื้นที่หมด ลองลดสัดส่วนส่งออก')}
   pdfBusy=false;
 }
 document.querySelectorAll('.dopdf').forEach(b=>b.onclick=exportPDF);
@@ -787,8 +930,8 @@ document.querySelectorAll('.dopdf').forEach(b=>b.onclick=exportPDF);
 /* ---------- reset whole program (tap twice to confirm) ---------- */
 function resetAll(){
   imgs.forEach(i=>URL.revokeObjectURL(i.url));
-  imgs=[];hist=[];redo=[];cuts=[];segPn={};stampPos={};stampSize={};draft=null;
-  setPageMode('file');
+  imgs=[];hist=[];redo=[];cuts=[];zones=[];segPn={};stampPos={};stampSize={};draft=null;
+  setLock(false);setPageMode('file');
   $('#ow').value='';$('#gap').value=0;$('#pst').value=1;
   $('#pstamp').checked=true;$('#pstamp-img').checked=true;
   $('#ppos').value='tr';$('#psz').value=3;$('#psz-r').value=3;
